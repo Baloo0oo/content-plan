@@ -147,6 +147,7 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <button role="tab" data-tab="week" aria-selected="false" id="t-week"><b>▦</b>Week</button>
 <button role="tab" data-tab="car" aria-selected="false" id="t-car"><b>▤</b>Carousels</button>
 <button role="tab" data-tab="scripts" aria-selected="false" id="t-scripts"><b>✎</b>Series</button>
+<button role="tab" data-tab="leads" aria-selected="false" id="t-leads"><b>☎</b>Leads</button>
 <button role="tab" data-tab="stats" aria-selected="false" id="t-stats"><b>▲</b>Stats</button>
 </nav>
 <div class="wrap">
@@ -199,6 +200,18 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <p class="mut" style="margin:0 0 10px">One reel every Wednesday at 9 PM for coaches and people who want to become coaches. Value first, then teasers from 24 Mar, launch on Wed 14 Apr 2027.</p>
 <div id="coachseries"></div>
 <div id="owners" hidden></div>
+</section>
+
+<section class="view" id="v-leads" hidden>
+<div class="tiles" id="ltiles"></div>
+<div class="card"><h3 style="margin:0 0 6px">Every day, 15 minutes</h3><p class="mut" style="margin:0">Reply to everyone who asked. Follow up once, 48 hours after your last message. Log each person here (20 seconds).</p></div>
+<div class="card"><h3 style="margin:0 0 6px">Add a lead</h3>
+<form id="leadform" style="display:grid;gap:8px">
+<input class="inp" id="lname" required maxlength="60" placeholder="Name or @handle">
+<select class="inp" id="lsrc"><option>Instagram</option><option>TikTok</option><option>WhatsApp</option><option>Friend / client</option><option>Other</option></select>
+<button class="big" type="submit">Add</button></form></div>
+<div id="leadlist"></div>
+<div class="card"><h3 style="margin:0 0 6px">Ready replies</h3><div id="replylist"></div></div>
 </section>
 
 <section class="view" id="v-stats" hidden><div class="grid2">
@@ -372,7 +385,7 @@ function render(){
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?' · today':''}`;
  const left=ps.filter(p=>!p.status).length,fl=fs.filter(f=>f.status!=='done').length;
  const sc0=storyOf(cur,sel);
- $('htitle').textContent=tab==='scripts'?'Series':tab==='today'?`${td?'Today':DL[sel]}: ${ps.length?left+' to post':'no posts'}${sc0?', stories '+frDone(sc0)+'/'+(sc0.frames||[]).length:''}, ${fs.length?fl+' to film':'no filming'}`:tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
+ $('htitle').textContent=tab==='leads'?'Leads':tab==='scripts'?'Series':tab==='today'?`${td?'Today':DL[sel]}: ${ps.length?left+' to post':'no posts'}${sc0?', stories '+frDone(sc0)+'/'+(sc0.frames||[]).length:''}, ${fs.length?fl+' to film':'no filming'}`:tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
  $('strip').innerHTML=D.map((n,d)=>{const p=postsOf(cur,d),f=filmsOf(cur,d);const dots=[];
   if(p.length&&p.every(x=>x.status==='done'))dots.push('var(--ok)');else if(p.some(x=>x.status==='missed'))dots.push('var(--red)');
   if(f.length)dots.push(f.every(x=>x.status==='done')?'var(--ok)':'var(--FILM)');
@@ -389,7 +402,7 @@ function render(){
  agenda(cur,'sideweek');agenda(cur,'week');
  const r=(data.reddit||{})[cur];
  $('redditbox').innerHTML=r?`<div class="reddit"><h3>Reddit this week: ${esc(r.topic)}</h3><p class="mut">${esc(r.sub)} · ${esc(r.comments)} comments${safeUrl(r.url)?` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">open the post</a>`:''}</p><p>${esc(r.angle)}</p>${r.backup?`<p class="mut">Backup: ${esc(r.backup)}</p>`:''}</div>`:'';
- renderCars();renderStats();renderOwners();renderCoachSeries();
+ renderCars();renderStats();renderOwners();renderCoachSeries();renderLeads();
  document.querySelectorAll('.slides[data-bg]').forEach(box=>{const d=box.closest('details');if(d&&d.open)loadBg(box)});
  document.querySelectorAll('.slides[data-car]').forEach(box=>{const c=(data.carousels||[]).find(x=>x.id===box.dataset.car);const d=box.closest('details');if(c&&d&&d.open)loadSlides(c,box)});
 }
@@ -398,6 +411,17 @@ function renderCoachSeries(){
  $('coachseries').innerHTML=list.map(s=>{const d=new Date(s.date+'T12:00:00');const p=data.posts.find(x=>x.slot==='COACHED'&&new RegExp("^Coach's corner #"+s.n+'\b').test(x.topic||''));
   return `<div class="card ${p&&p.status==='done'?'done':''}"><div class="ct"><span class="time" style="font-size:18px">#${s.n} · ${esc(D[(d.getDay()+6)%7])} ${esc(fmt(d))}, ${esc(s.time)}</span><span class="tag" style="--c:${PC[s.phase]||'#5f6672'}">${esc(s.phase)}</span></div><h3>${esc(s.title)}</h3><p class="mut" style="margin:-4px 0 0" dir="rtl">${esc(s.ar)}</p><p class="mut" style="margin:4px 0 0">${esc(s.what)}</p></div>`}).join('');
 }
+const LST=[['asked','Asked'],['replied','Replied'],['form','Filled the form'],['paid','Paid'],['lost','Lost']];
+const ymd=d=>d.toISOString().slice(0,10);
+function leadStats(){const L=data.leads||[],ym=ymd(new Date()).slice(0,7),paid=L.filter(l=>l.status==='paid');
+ const sp=data.spots||{month:ym,total:5};const joined=paid.filter(l=>(l.paidAt||'').slice(0,7)===sp.month).length;
+ return {clients:(data.clientsBase||0)+paid.length,goal:data.clientsGoal||25,left:Math.max(0,sp.total-joined),total:sp.total,month:L.filter(l=>(l.date||'').slice(0,7)===ym).length,joinedMonth:joined}}
+function renderLeads(){const s=leadStats();
+ $('ltiles').innerHTML=`<div><b>${s.clients}/${s.goal}</b><span class="mut">clients</span></div><div><b>${s.left}/${s.total}</b><span class="mut">spots left this month</span></div><div><b>${s.month}</b><span class="mut">conversations this month</span></div><div><b>${s.joinedMonth}</b><span class="mut">joined this month</span></div>`;
+ const L=(data.leads||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));const today=ymd(new Date());
+ $('leadlist').innerHTML=L.length?L.map(l=>{const age=Math.floor((new Date(today)-new Date(l.date))/864e5);const fu=(l.status==='asked'||l.status==='replied')&&age>=2;
+  return `<div class="card"><div class="ct"><span style="font-weight:800">${esc(l.name)}</span><span class="mut">${esc(l.source)} · ${esc(l.date)}</span></div>${fu?'<p style="margin:4px 0;color:var(--red);font-weight:700">Follow up today</p>':''}<select class="inp" data-lead="${esc(l.id)}" style="margin-top:8px">${LST.map(([k,n])=>`<option value="${k}"${l.status===k?' selected':''}>${n}</option>`).join('')}</select>${l.status==='lost'?`<input class="inp" style="margin-top:8px" data-leadwhy="${esc(l.id)}" placeholder="Why didn’t they join?" value="${esc(l.why||'')}">`:''}</div>`}).join(''):'<p class="mut">No leads yet. Add the first person who asks about coaching.</p>';
+ $('replylist').innerHTML=(data.replies||[]).map(r=>`<div class="fi"><p class="k">${esc(r.label)}</p><pre dir="rtl">${esc(r.text)}</pre><button class="copy" type="button" data-copyreply="${esc(r.key)}">Copy</button></div>`).join('')}
 function renderOwners(){
  const list=data.ownerScripts||[];const today=new Date();today.setHours(0,0,0,0);
  const post=n=>data.posts.find(p=>p.slot==='OWNER'&&new RegExp('^Owner #'+n+'\\b').test(p.topic||''));
@@ -409,7 +433,7 @@ function renderOwners(){
    +ideasBlock(r.onscreen,r.bg_ideas)+kv('Notes',esc(r.notes||''))+kv('Module',esc((r.audience?r.audience+' · ':'')+(r.module||'')));
   return `<div class="card ${pp&&pp.status==='done'?'done':''}"><div class="ct"><span class="time" style="font-size:18px">#${r.n} · ${esc(D[(d.getDay()+6)%7])} ${esc(fmt(d))}, ${esc(r.time)}</span>${st?`<span class="tag" style="--c:${st==='Posted ✓'?'var(--ok)':'#5f6672'}">${esc(st)}</span>`:''}</div><h3>${esc(r.title)}</h3>${det('o:'+r.n,'Script and details',inner)}</div>`}).join(''):'<p class="mut">No owner scripts.</p>';
 }
-const DMTEXT='أهلًا! ده لينك الأونلاين كوتشينج بتاعي 👇\nlinktr.ee/coachmohamedmomen\n\nهتلاقي فيه إزاي بنشتغل: الدايت بيوصلك بالجرامات على ابليكيشن BA10، التمرين متسجل ست بست، وبراجعلك الفورم بالفيديو كل أسبوع.\n\nلو عندك أي سؤال قبل ما تبدأ، ابعتهولي هنا وهرد عليك.';
+const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. كل التفاصيل على الموقع: ba10.online\nولو حابب تبدأ، املا الفورم هناك.';
 const SETUP=[
  ['wa','Pre-filled WhatsApp links','One per channel: people who message first start with their goal already written (copy below)'],
  ['bio','Bio','«بقولك ليه، مش بس إزاي · بيوميكانيكس · أونلاين كوتشينج ⬇️» + your link'],
@@ -493,13 +517,18 @@ document.addEventListener('click',async e=>{
  const ca=e.target.closest('button[data-copya]');if(ca){const c=(data.carousels||[]).find(x=>x.id===ca.dataset.copya);try{await navigator.clipboard.writeText((c&&c.alt)||'');ca.textContent='Copied ✓'}catch(err){ca.textContent='Copy failed'}return}
  const co=e.target.closest('button[data-copyo]');if(co){const [n,f]=co.dataset.copyo.split('|');const r=(data.ownerScripts||[]).find(x=>String(x.n)===n);let txt=r?r[f]||'':'';if(f==='onscreen')txt=txt.split(' | ').join('\n');try{await navigator.clipboard.writeText(txt);co.textContent='Copied ✓'}catch(err){co.textContent='Copy failed: select the text instead'}return}
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);try{await navigator.clipboard.writeText(w?w.url:'');cwa.textContent='Copied ✓'}catch(err){cwa.textContent='Copy failed'}return}
+ const crp=e.target.closest('button[data-copyreply]');if(crp){const r=(data.replies||[]).find(x=>x.key===crp.dataset.copyreply);try{await navigator.clipboard.writeText(r?r.text:'');crp.textContent='Copied ✓'}catch(err){crp.textContent='Copy failed'}return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){try{await navigator.clipboard.writeText(DMTEXT);cdm.textContent='Copied ✓'}catch(err){cdm.textContent='Copy failed'}return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;try{await navigator.clipboard.writeText((f&&f.text)||'');ct.textContent='Copied ✓'}catch(err){ct.textContent='Copy failed: select the text instead'}return}
  const cp=e.target.closest('button[data-copyp],button[data-copyc]');if(cp){const txt=cp.dataset.copyp?(byId(cp.dataset.copyp)||{}).script:((data.carousels||[]).find(c=>c.id===cp.dataset.copyc)||{}).caption;try{await navigator.clipboard.writeText(txt||'');cp.textContent='Copied ✓'}catch(err){cp.textContent='Copy failed: select the text instead'}return}
  const ch=e.target.closest('button[data-chg]');if(ch){const id=ch.dataset.chg;const txt=($('chg-'+id).value||'').trim();if(!txt)return;ch.disabled=true;ch.textContent='Sending…';
   try{await mutate(d=>{const c=(d.carousels||[]).find(x=>x.id===id);if(c){c.changes=txt;c.status='queued'}},'Carousel changes: '+id);status('Changes saved online ✓ · Claude remakes it within the hour','ok')}catch(err){ch.disabled=false;ch.textContent='Not sent. Try again'}}
 });
-document.addEventListener('change',e=>{const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
+document.addEventListener('change',async e=>{const sel=e.target.closest('select[data-lead]');if(sel){const id=sel.dataset.lead,v=sel.value;try{await mutate(d=>{const l=(d.leads||[]).find(x=>x.id===id);if(l){l.status=v;if(v==='paid')l.paidAt=ymd(new Date())}},'Lead '+id+': '+v);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
+ const why=e.target.closest('input[data-leadwhy]');if(why){const id=why.dataset.leadwhy,v=why.value.trim();try{await mutate(d=>{const l=(d.leads||[]).find(x=>x.id===id);if(l)l.why=v},'Lead why: '+id);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
+const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
+$('leadform').addEventListener('submit',async e=>{e.preventDefault();const name=$('lname').value.trim();if(!name)return;const l={id:'l'+Date.now().toString(36),name,source:$('lsrc').value,status:'asked',date:ymd(new Date())};
+ const b=e.target.querySelector('button[type=submit]');b.disabled=true;try{await mutate(d=>{(d.leads=d.leads||[]).push(l)},'New lead');e.target.reset();status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}b.disabled=false});
 $('carform').addEventListener('submit',async e=>{e.preventDefault();const topic=$('ctopic').value.trim();if(!topic)return;
  const req={id:new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,7),topic,type:$('ctype').value,wantSlides:Number($('cslides').value),notes:$('cnotes').value.trim(),source:$('csource').value.trim(),want:$('cwant').value||'',status:'queued',requested:new Date().toISOString()};
  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;$('carmsg').textContent='Saving your request online…';
