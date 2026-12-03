@@ -11,13 +11,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Posting Plan">
-<meta name="theme-color" content="#18191b">
+<meta name="theme-color" content="#0c0d12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Today-first planner: dark, one day at a time, details on tap. Same app on phone (bottom tabs) and PC (top tabs + week beside today). */
-:root{--bg:#18191b;--card:#222326;--card2:#1d1e21;--ink:#f1f1ef;--mute:#a9a9a4;--line:#34353a;--ok:#2f9e44;--red:#e5483a;--blue:#4a8cf0;
---LIFE:#8a63d2;--OWNER:#1f7a8c;--BIOMECH:#d93a2b;--NUTRITION:#2f9e44;--CAROUSEL:#e08a00;--RESEARCH:#0ea5a4;--WORKOUT:#5f6672;--TRAINING:#2b6cd9;--REDDIT:#ff4500;--COACHING:#c2185b;--FILM:#6b7a8c;--STORY:#e1306c;--COACHED:#f2b705;color-scheme:dark}
+:root{--bg:#0c0d12;--card:#16181f;--card2:#1c1f28;--ink:#f3f3f6;--mute:#9a9ca8;--line:#262934;--ok:#3ee6c1;--red:#ff5d6c;--blue:#7c8cff;--acc:#3ee6c1;--accink:#06362c;
+--LIFE:#a98bff;--OWNER:#1f7a8c;--BIOMECH:#d93a2b;--NUTRITION:#2f9e44;--CAROUSEL:#e08a00;--RESEARCH:#0ea5a4;--WORKOUT:#5f6672;--TRAINING:#2b6cd9;--REDDIT:#ff4500;--COACHING:#ff5d8f;--FILM:#3ee6c1;--STORY:#ffd84d;--COACHED:#f2b705;color-scheme:dark}
 .story{border:2px solid var(--STORY);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .story h3{margin:0 0 2px;font-size:17px;font-weight:800}
 .story .fi .ft{font-weight:500}
@@ -38,7 +38,7 @@ h1{font-size:clamp(26px,4vw,34px);line-height:1.1;font-weight:800;margin:2px 0 0
 .tabs[hidden]{display:none}
 .tabs button{flex:1;background:none;border:0;color:var(--mute);font-weight:700;font-size:12px;padding:10px 0 12px;min-height:60px;cursor:pointer}
 .tabs button b{display:block;font-size:19px;line-height:1;margin-bottom:4px}
-.tabs button[aria-selected=true]{color:#fff}
+.tabs button[aria-selected=true]{color:var(--acc)}
 .view[hidden]{display:none}
 .weekbar{display:flex;align-items:center;gap:6px;margin:10px 0 6px}
 .weekbar button.arr{flex:none;width:36px;height:44px;border-radius:10px;border:0;background:var(--card);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer}
@@ -125,6 +125,32 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 .slides.bg img{width:135px;height:240px}
 #setup{max-width:560px;background:var(--card);border-radius:16px;padding:18px;margin-top:14px}
 #setup h2{margin:0 0 6px;font-size:22px}
+
+/* Run sheet: the day as a timeline (film, post, stories, in order) */
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ring{flex:none;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p,0)*1%),var(--line) 0);display:grid;place-items:center}
+.ring[hidden]{display:none}
+.ring b{width:46px;height:46px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:800}
+.strip button{background:var(--card);border-radius:14px}
+.strip button.on{background:var(--acc);color:var(--accink)}
+.strip button.today:not(.on){box-shadow:inset 0 0 0 2px var(--acc)}
+.tl{position:relative;padding-inline-start:58px}
+.tl:before{content:"";position:absolute;inset-inline-start:46px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.ev{position:relative;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.ev>time{position:absolute;inset-inline-start:-58px;top:14px;width:38px;text-align:end;font-size:12px;font-weight:800;color:var(--mute);line-height:1.15}
+.ev:before{content:"";position:absolute;inset-inline-start:-17px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--bg)}
+.ev .kd{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
+.ev h3{font-size:17px;font-weight:700;margin:3px 0 2px;line-height:1.3}
+.ev .sub{font-size:13px;color:var(--mute);margin:0 0 8px}
+.ev.now{border-color:var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 20%,var(--card)),var(--card) 70%)}
+.ev.done{opacity:.55}.ev.done h3{text-decoration:line-through}
+.ev .fr{align-items:center}.ev .fr h3{margin:0}
+.ev .btns button{min-height:40px;font-size:14px;border-radius:11px}
+.guide{margin:4px 0 0;padding-inline-start:20px}.guide li{margin:4px 0;font-size:15px}
+.sugg{font-size:11px;font-weight:800;color:var(--mute);letter-spacing:.06em}
+.btns button[aria-pressed=true][data-s=done],.box[aria-checked=true]{color:var(--accink)}
+@media(max-width:899px){.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px;background:#16181fee;backdrop-filter:blur(12px);padding-bottom:0}
+ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}}
 .side{display:none}
 @media(min-width:900px){
  body{padding-bottom:30px}
@@ -148,7 +174,7 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <button role="tab" data-tab="stats" aria-selected="false" id="t-stats"><b>▲</b>Stats</button>
 </nav>
 <div class="wrap">
-<header><p class="mut" id="hdate">Posting plan</p><h1 id="htitle">Loading…</h1><p id="status">Loading…</p></header>
+<header><div class="hd"><div><p class="mut" id="hdate">Posting plan</p><h1 id="htitle">Loading…</h1></div><div class="ring" id="ring" hidden><b id="ringt"></b></div></div><p id="status">Loading…</p></header>
 
 <form id="setup" hidden>
 <h2>Connect this device</h2>
@@ -194,12 +220,10 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <section class="view" id="v-stats" hidden><div class="grid2">
 <div><div class="tiles" id="tiles"></div><div class="card"><h3 style="margin:0 0 6px">Profile and funnel setup</h3><div id="setuplist"></div></div><div class="card"><h3 style="margin:0 0 6px">Best posts by saves + shares</h3><div id="toplist"></div></div><div class="card"><h3 style="margin:0 0 8px">Done rate by type, all weeks</h3><div class="rows" id="slots"></div></div></div>
 <div>
-<div class="card"><h3 style="margin:0 0 4px">Filming: weeknights only</h3><ul>
-<li><b>Sunday night, home:</b> next week’s Inside the system + Coach’s corner</li>
-<li><b>Monday night, home:</b> the two green screens (Food by science, Friday’s training reel)</li>
-<li><b>Tuesday, during your workout:</b> Iron physics + Who wins? clips, b-roll</li>
-<li><b>Wednesday night, home:</b> the proof reel, a look at the carousel, and the optional question of the week</li>
-<li><b>Thursday night (every 2 weeks):</b> the life video, at a café with good light or at home with a lamp</li>
+<div class="card"><h3 style="margin:0 0 4px">Filming: the day you post</h3><ul>
+<li><b>Every day:</b> film that day’s video, then post it</li>
+<li><b>Thursday night:</b> also film Friday’s 1 PM reel, so Friday stays free</li>
+<li><b>Tuesday at the gym:</b> Saturday’s Who wins? clips and next Tuesday’s Iron physics clip (the edit takes 3–4 hours)</li>
 <li><b>Friday and Saturday are free.</b> Schedule those posts in advance (Instagram’s scheduler or Meta Business Suite).</li>
 <li><b>Stories every day:</b> 3–5 frames, Q&A box opens Monday, answers on Thursday</li></ul></div>
 <div class="card"><h3 style="margin:0 0 4px">Rules that never move</h3><ul>
@@ -301,19 +325,38 @@ function extra(p){if(!p)return '';let h='';
  if(p.source_caption)h+=kv('Source for the caption',esc(p.source_caption));
  h+=ideasBlock(p.onscreen,p.bg_ideas);
  return h}
-function postCard(p){
- const car=p.carousel?(data.carousels||[]).find(c=>c.id===p.carousel):null;
+const GUIDE={
+ SYSTEM:['Hook: the problem your viewer has, in one line','Show the tool on screen (2–3 screen recordings)','What it changes for the client','One call to action. 30–45 s'],
+ PROOF:['Open with the result (the number or the "after")','Where they started','The 1–2 things you changed','One call to action. Name and face hidden'],
+ FORM:['The "before" clip','Your review: mark what you saw','The "after" clip','One call to action'],
+ BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only'],
+ COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
+ NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway, then one call to action'],
+ RESEARCH:['Hook: the finding in one line','Who was studied, for how long, how it was measured','The limits, in one line','What to do with it, then one call to action'],
+ TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway, then one call to action'],
+ LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
+ REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway']};
+function guideOf(p){if(!p)return null;if(p.slot==='COACHING')return p.day===6?(/form/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
+function guideBlock(p){const g=guideOf(p);return g?`<div><p class="k">How the script should go</p><ol class="guide">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}
+const titleOf=p=>p.mytopic||p.topic;
+function ideaBlock(p){return `<div><p class="k">Your idea (leave empty to use the suggestion)</p><input class="inp" id="my-${esc(p.id)}" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="${esc(p.topic)}" value="${esc(p.mytopic||'')}"></div>`}
+function ev(time,kind,c,cls,body){return `<div class="ev ${cls}" style="--c:${c}"><time>${esc(time)}</time><span class="kd">${esc(kind)}</span>${body}</div>`}
+function evFilm(f,now){const t=f.for?byId(f.for):null;const other=t&&!(t.week===f.week&&t.day===f.day);
+ let inner=kv('For',t?`${esc(S[t.slot]||t.slot)} · posts ${esc(DL[t.day])} ${esc(fmt(dayDate(t.week,t.day)))}, ${esc(t.time)}`:'')+kv('How',esc(f.note||''))+guideBlock(t);
+ const prep=f.id.includes('-ask');
+ return ev(prep?'Prep':'Film',prep?'Prep · 2 min':`Film · ${f.where||'Anywhere'}${other?' · for '+D[t.day]:''}`,'var(--FILM)',(f.status==='done'?'done ':'')+(now?'now':''),
+  `<div class="fr" style="margin-top:4px"><button type="button" class="box" role="checkbox" data-film="${esc(f.id)}" aria-checked="${f.status==='done'}" aria-label="Filmed: ${esc(f.topic)}">✓</button><h3 dir="auto">${esc(t&&!prep?titleOf(t):f.topic)}</h3></div>${det('f:'+f.id,'Details',inner)}`)}
+function postCard(p,now){
  const r=p.slot==='REDDIT'?(data.reddit||{})[p.week]:null;
- let inner=kv('What',esc(EFF[p.slot]||''))+kv('Notes',esc(p.note||''))+(p.cta?`<div><p class="k">End the video with (one call to action)</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`:'')+extra(p);
+ let inner=kv('What',esc(EFF[p.slot]||''))+kv('Notes',esc(p.note||''))+(p.cta?`<div><p class="k">End the video with (one call to action)</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`:'')+ideaBlock(p)+guideBlock(p)+(p.options?`<div><p class="k">This week's studies (pick one)</p><pre dir="rtl">${esc(p.options)}</pre></div>`:'')+(p.source_caption?kv('Source for the caption',esc(p.source_caption)):'');
  if(r){const u=safeUrl(r.url);inner+=kv('Reddit post',`${esc(r.topic)} · ${esc(r.sub)} · ${esc(r.comments)} comments${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">open</a>`:''}`)+kv('Angle',esc(r.angle||''))}
- if(car&&car.status==='ready')inner+=`<div><p class="k">Slides</p><div class="slides" id="ps-${esc(p.id)}" data-car="${esc(car.id)}"></div><p class="mut">Save all at once, or press and hold one slide to save just that one.</p><button class="big" type="button" data-saveall="${esc(car.id)}" style="margin-top:6px">Save all slides</button><p class="mut" id="sa-${esc(car.id)}-p"></p></div>`;
- if(p.script)inner+=`<div><p class="k">${p.slot==='CAROUSEL'?'Caption':'Script'}</p><pre dir="rtl">${esc(p.script)}</pre><button class="copy" type="button" data-copyp="${esc(p.id)}">Copy</button></div>`;
  if(p.status==='missed'||p.status==='moved')inner+=`<div><p class="k">Why?</p><input class="inp" id="why-${esc(p.id)}" data-id="${esc(p.id)}" data-f="why" placeholder="Optional" value="${esc(p.why||'')}"></div>`;
  if(p.status==='done'){inner+=`<div><p class="k">Results after 48 hours</p><div class="two">${[['views','Views'],['saves','Saves'],['shares','Shares'],['follows','Follows']].map(([f,l])=>`<label style="font-size:13px;color:var(--mute)">${l}<input class="inp" id="${f}-${esc(p.id)}" data-id="${esc(p.id)}" data-f="${f}" inputmode="numeric" value="${esc(p[f]||'')}"></label>`).join('')}</div></div>`;
   if(p.slot!=='CAROUSEL')inner+=`<div><button type="button" class="btns" style="all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700" data-shorts="${esc(p.id)}"><span class="box" aria-hidden="true" style="display:inline-grid;place-items:center;color:${p.shorts?'#fff':'transparent'};background:${p.shorts?'var(--ok)':'transparent'};border-color:${p.shorts?'var(--ok)':'#5a5b60'}">✓</span>Also posted to YouTube Shorts</button><p class="mut" style="margin:0">Post every reel that beats your average there (and on TikTok).</p></div>`}
- return `<div class="card ${p.status==='done'?'done':''}" id="c-${esc(p.id)}"><div class="ct"><span class="time">${esc(p.time)}</span><span class="tag" style="--c:var(--${esc(p.slot)})">${esc(S[p.slot]||p.slot)}</span></div>${p.series?`<p class="mut" style="margin:6px 0 0;font-weight:700">${esc(p.series)}${p.optional?' · optional':''}</p>`:''}<h3>${esc(p.topic)}</h3>
-<div class="btns">${['done','missed','moved'].map(s=>`<button type="button" data-id="${esc(p.id)}" data-s="${s}" aria-pressed="${p.status===s}">${s==='done'?(p.status==='done'?'Done ✓':'Done'):s==='missed'?'Missed':'Moved'}</button>`).join('')}</div>
-${det('p:'+p.id,'Details',inner)}</div>`;
+ return ev(p.time,`Post · ${S[p.slot]||p.slot}${p.optional?' · optional':''}`,`var(--${esc(p.slot)})`,(p.status==='done'?'done ':'')+(now?'now':''),
+  `<h3 dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</h3><p class="sub">${p.series?esc(p.series)+' · ':''}${p.mytopic?'your idea':'suggested idea'}</p>
+<div class="btns">${['done','missed','moved'].map(s=>`<button type="button" data-id="${esc(p.id)}" data-s="${s}" aria-pressed="${p.status===s}">${s==='done'?(p.status==='done'?'Posted ✓':'Posted'):s==='missed'?'Missed':'Moved'}</button>`).join('')}</div>
+${det('p:'+p.id,'Details',inner)}`);
 }
 function filmCard(w,d,fs){
  const left=fs.filter(f=>f.status!=='done').length;
@@ -327,7 +370,7 @@ function filmCard(w,d,fs){
   return `<div class="fi ${f.status==='done'?'done':''}"><div class="fr"><button type="button" class="box" role="checkbox" id="fb-${esc(f.id)}" data-film="${esc(f.id)}" aria-checked="${f.status==='done'}" aria-label="Filmed: ${esc(f.topic)}">✓</button><span class="ft">${esc(f.topic)}</span></div>${det('f:'+f.id,'Details',inner)}</div>`};
  return `<div class="film"><h3>To film: ${left?left+' left':'all done ✓'}</h3>${groups.map(x=>`<p class="k" style="margin:10px 0 2px;font-size:13px;color:var(--ink)">${esc(PL[x.g]||x.g)} · ${x.items.filter(f=>f.status!=='done').length} left</p>${x.items.map(item).join('')}`).join('')}</div>`;
 }
-function storyCard(s){
+function storyCard(s,now){
  const fr=s.frames||[],dn=s.framesDone||[];const n=frDone(s);
  const one=(f,i)=>{
   if(typeof f==='string')return {title:f,inner:''};
@@ -336,7 +379,7 @@ function storyCard(s){
   inner+=kv('Sticker',esc(f.sticker||''))+kv('Music',esc(f.music||''))+kv('Tip',esc(f.tip||''));
   return {title:f.title||('Frame '+(i+1)),inner};
  };
- return `<div class="story"><h3>${esc(s.topic&&s.topic!=='Stories'?'Stories · '+s.topic:'Stories')}: ${n}/${fr.length}</h3><p class="mut" style="margin:0 0 6px">${esc(s.note||'')}</p>${fr.map((f,i)=>{const o=one(f,i);return `<div class="fi ${dn.includes(i)?'done':''}"><div class="fr"><button type="button" class="box" role="checkbox" data-frame="${esc(s.id)}" data-i="${i}" aria-checked="${dn.includes(i)}" aria-label="Story frame ${i+1}">✓</button><span class="ft" dir="auto">${i+1}. ${esc(o.title)}</span></div>${o.inner?det('s:'+s.id+':'+i,'Details',o.inner):''}</div>`}).join('')}</div>`;
+ return ev('Any',`Stories · ${n}/${fr.length} frames`,'var(--STORY)',(n===fr.length&&n?'done ':'')+(now?'now':''),`<h3>${esc(s.topic&&s.topic!=='Stories'?s.topic:'Today\'s stories')}</h3><p class="sub">${esc(s.note||'')}</p>${fr.map((f,i)=>{const o=one(f,i);return `<div class="fi ${dn.includes(i)?'done':''}"><div class="fr"><button type="button" class="box" role="checkbox" data-frame="${esc(s.id)}" data-i="${i}" aria-checked="${dn.includes(i)}" aria-label="Story frame ${i+1}">✓</button><span class="ft" dir="auto">${i+1}. ${esc(o.title)}</span></div>${o.inner?det('s:'+s.id+':'+i,'Details',o.inner):''}</div>`}).join('')}`);
 }
 function nextFilming(){
  const now=new Date();now.setHours(0,0,0,0);
@@ -346,8 +389,8 @@ function nextFilming(){
 function agenda(w,target){
  $(target).innerHTML=D.map((n,d)=>{const items=data.posts.filter(p=>p.week===w&&p.day===d).sort((a,b)=>a.order-b.order);
   const ps=items.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'),fs=items.filter(p=>p.slot==='FILM'),st=items.find(p=>p.slot==='STORY');
-  const rows=ps.map(p=>`<button type="button" class="ag ${p.status==='done'?'isdone':''}" style="--c:var(--${esc(p.slot)})" data-go="${d}" data-w="${esc(w)}"><span class="tm">${esc(p.time)}</span><span class="tx">${esc(p.topic)}<small>${esc(S[p.slot]||p.slot)}${p.status==='missed'&&p.why?' · missed: '+esc(p.why):''}</small></span><span class="st ${esc(p.status||'')}"></span></button>`).join('')
-   +(fs.length?`<button type="button" class="ag" style="--c:var(--FILM)" data-go="${d}" data-w="${esc(w)}"><span class="tm">Film</span><span class="tx">${fs.length} to film<small>${fs.filter(f=>f.status==='done').length} done</small></span><span class="st ${fs.every(f=>f.status==='done')?'done':''}"></span></button>`:'')
+  const rowsP=ps.map(p=>`<button type="button" class="ag ${p.status==='done'?'isdone':''}" style="--c:var(--${esc(p.slot)})" data-go="${d}" data-w="${esc(w)}"><span class="tm">${esc(p.time)}</span><span class="tx">${esc(titleOf(p))}<small>${esc(S[p.slot]||p.slot)}${p.status==='missed'&&p.why?' · missed: '+esc(p.why):''}</small></span><span class="st ${esc(p.status||'')}"></span></button>`).join('');
+  const rows=fs.map(f=>{const t=f.for?byId(f.for):null;return `<button type="button" class="ag ${f.status==='done'?'isdone':''}" style="--c:var(--FILM)" data-go="${d}" data-w="${esc(w)}"><span class="tm">Film</span><span class="tx">${esc(t&&f.where?titleOf(t):f.topic)}<small>${esc(f.where||'Prep')}${t&&t.day!==d?' · for '+D[t.day]:''}</small></span><span class="st ${f.status==='done'?'done':''}"></span></button>`}).join('')+rowsP
    +(st?`<button type="button" class="ag" style="--c:var(--STORY)" data-go="${d}" data-w="${esc(w)}"><span class="tm">Story</span><span class="tx">${esc(st.topic==='Stories'?'Stories':st.topic)}<small>${frDone(st)}/${(st.frames||[]).length} frames</small></span><span class="st ${frDone(st)===(st.frames||[]).length&&frDone(st)?'done':''}"></span></button>`:'');
   return `<div class="ag-day"><h4 class="${isToday(w,d)?'today':''}">${D[d].toUpperCase()} ${esc(fmt(dayDate(w,d)))}${isToday(w,d)?' · TODAY':''}</h4>${rows||'<p class="mut">Nothing planned.</p>'}</div>`}).join('');
 }
@@ -360,9 +403,9 @@ function render(){
  const ps=postsOf(cur,sel),fs=filmsOf(cur,sel);
  const td=isToday(cur,sel);
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?' · today':''}`;
- const left=ps.filter(p=>!p.status).length,fl=fs.filter(f=>f.status!=='done').length;
+ const left=ps.filter(p=>!p.status).length,fl=fs.filter(f=>f.status!=='done'&&f.where).length;
  const sc0=storyOf(cur,sel);
- $('htitle').textContent=tab==='leads'?'Leads':tab==='scripts'?'Series':tab==='today'?`${td?'Today':DL[sel]}: ${ps.length?left+' to post':'no posts'}${sc0?', stories '+frDone(sc0)+'/'+(sc0.frames||[]).length:''}, ${fs.length?fl+' to film':'no filming'}`:tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
+ $('htitle').textContent=tab==='leads'?'Leads':tab==='scripts'?'Series':tab==='today'?((fs.length||ps.length)?`${fl} to film · ${left} to post`:'Day off'):tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
  $('strip').innerHTML=D.map((n,d)=>{const p=postsOf(cur,d),f=filmsOf(cur,d);const dots=[];
   if(p.length&&p.every(x=>x.status==='done'))dots.push('var(--ok)');else if(p.some(x=>x.status==='missed'))dots.push('var(--red)');
   if(f.length)dots.push(f.every(x=>x.status==='done')?'var(--ok)':'var(--FILM)');
@@ -370,10 +413,12 @@ function render(){
  const wkPosts=data.posts.filter(p=>p.week===cur&&p.slot!=='FILM'&&p.slot!=='STORY');
  $('wklabel').textContent=wkPosts.length?`Week of ${fmt(dayDate(cur,0))} · ${wkPosts.filter(p=>p.status==='done').length}/${wkPosts.length} posted`:`Week of ${fmt(dayDate(cur,0))} · filming week`;
  $('wk2label').textContent=`Week of ${fmt(dayDate(cur,0))}`;
- let h=ps.map(postCard).join('');
- const sc=storyOf(cur,sel);if(sc)h+=storyCard(sc);
- if(fs.length)h+=filmCard(cur,sel,fs);
- if(!ps.length&&!fs.length&&!sc)h=`<div class="empty">Nothing planned for this day.</div>`;
+ const sc=storyOf(cur,sel);
+ const items=[...fs.map(f=>({d:f.status==='done',h:n=>evFilm(f,n)})),...ps.map(p=>({d:!!p.status,h:n=>postCard(p,n)}))];
+ if(sc)items.push({d:frDone(sc)===(sc.frames||[]).length&&frDone(sc)>0,h:n=>storyCard(sc,n)});
+ const ni=td?items.findIndex(x=>!x.d):-1;
+ let h=items.length?`<div class="tl">${items.map((x,i)=>x.h(i===ni)).join('')}</div>`:`<div class="empty">Nothing planned for this day.</div>`;
+ const dn=items.filter(x=>x.d).length;$('ring').hidden=tab!=='today'||!items.length;$('ring').style.setProperty('--p',items.length?dn/items.length*100:0);$('ringt').textContent=dn+'/'+items.length;
  if(!fs.length){const nf=nextFilming();if(nf)h+=`<p class="next">${esc(nf)}</p>`}
  $('day').innerHTML=h;
  agenda(cur,'sideweek');agenda(cur,'week');
