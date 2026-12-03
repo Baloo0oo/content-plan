@@ -17,7 +17,7 @@
 <style>
 /* Today-first planner: dark, one day at a time, details on tap. Same app on phone (bottom tabs) and PC (top tabs + week beside today). */
 :root{--bg:#18191b;--card:#222326;--card2:#1d1e21;--ink:#f1f1ef;--mute:#a9a9a4;--line:#34353a;--ok:#2f9e44;--red:#e5483a;--blue:#4a8cf0;
---LIFE:#8a63d2;--OWNER:#1f7a8c;--BIOMECH:#d93a2b;--NUTRITION:#2f9e44;--CAROUSEL:#e08a00;--WORKOUT:#5f6672;--TRAINING:#2b6cd9;--REDDIT:#ff4500;--COACHING:#c2185b;--FILM:#6b7a8c;--STORY:#e1306c;--COACHED:#f2b705;color-scheme:dark}
+--LIFE:#8a63d2;--OWNER:#1f7a8c;--BIOMECH:#d93a2b;--NUTRITION:#2f9e44;--CAROUSEL:#e08a00;--RESEARCH:#0ea5a4;--WORKOUT:#5f6672;--TRAINING:#2b6cd9;--REDDIT:#ff4500;--COACHING:#c2185b;--FILM:#6b7a8c;--STORY:#e1306c;--COACHED:#f2b705;color-scheme:dark}
 .story{border:2px solid var(--STORY);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .story h3{margin:0 0 2px;font-size:17px;font-weight:800}
 .story .fi .ft{font-weight:500}
@@ -112,8 +112,6 @@ pre{white-space:pre-wrap;font:17px/1.85 Cairo,sans-serif;background:var(--card2)
 .card ul{margin:4px 0 0;padding-inline-start:20px}
 .card li{margin:3px 0}
 .linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:13px;padding:8px 0}
-#carform{display:grid;gap:10px}
-#carform label{font-weight:700;font-size:14px}
 textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
 .big{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--ink);color:#141414;font-weight:800;font-size:16px;cursor:pointer}
@@ -145,7 +143,6 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <nav class="tabs" role="tablist" id="tabs" hidden>
 <button role="tab" data-tab="today" aria-selected="true" id="t-today"><b>●</b>Today</button>
 <button role="tab" data-tab="week" aria-selected="false" id="t-week"><b>▦</b>Week</button>
-<button role="tab" data-tab="car" aria-selected="false" id="t-car"><b>▤</b>Carousels</button>
 <button role="tab" data-tab="scripts" aria-selected="false" id="t-scripts"><b>✎</b>Series</button>
 <button role="tab" data-tab="leads" aria-selected="false" id="t-leads"><b>☎</b>Leads</button>
 <button role="tab" data-tab="stats" aria-selected="false" id="t-stats"><b>▲</b>Stats</button>
@@ -174,26 +171,6 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <div id="week"></div>
 </section>
 
-<section class="view" id="v-car" hidden><div class="grid2">
-<div class="card"><h3 style="margin:0 0 4px">New carousel</h3>
-<p class="mut" style="margin:0 0 10px">Type a topic. Claude writes the slides in your style, checks them, and books the next free Thursday 6 PM. Requests are picked up every hour while your computer is on with the Claude app open.</p>
-<form id="carform">
-<label for="ctopic">Topic</label>
-<input class="inp" id="ctopic" required maxlength="140" placeholder="e.g. 5 mistakes on the leg press">
-<div class="two">
-<div><label for="ctype">Type</label><select class="inp" id="ctype"><option>Nutrition</option><option>Training</option><option>Coaching</option></select></div>
-<div><label for="cslides">Slides</label><select class="inp" id="cslides"><option>7</option><option selected>8</option><option>9</option></select></div>
-<div><label for="cwant">Post on (optional)</label><input class="inp" id="cwant" type="date"></div>
-</div>
-<label for="cnotes">Points, angle or numbers to include (optional)</label>
-<textarea class="inp" id="cnotes" maxlength="1200" placeholder="Anything you want on the slides. Leave empty and Claude picks the points."></textarea>
-<label for="csource">Source to cite (optional)</label>
-<input class="inp" id="csource" maxlength="200" placeholder="Study or link, if you want one cited">
-<button class="big" type="submit">Make this carousel</button>
-<p class="mut" id="carmsg"></p>
-</form></div>
-<div class="card"><h3 style="margin:0 0 4px">Your carousels</h3><div id="carlist"></div></div>
-</div></section>
 
 <section class="view" id="v-scripts" hidden>
 <h2 style="margin:6px 0 2px;font-size:20px">Coach's corner → course launch</h2>
@@ -239,8 +216,8 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 const API='https://api.github.com/repos/Baloo0oo/content-plan-data/contents/';
 const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Owner',NUTRITION:'Nutrition',CAROUSEL:'Carousel',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
-const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · scripted',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',CAROUSEL:'Made by the carousel maker',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
+const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Owner',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
+const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · scripted',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · green screen over the study screenshots',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 const $=id=>document.getElementById(id);
@@ -402,7 +379,7 @@ function render(){
  agenda(cur,'sideweek');agenda(cur,'week');
  const r=(data.reddit||{})[cur];
  $('redditbox').innerHTML=r?`<div class="reddit"><h3>Reddit this week: ${esc(r.topic)}</h3><p class="mut">${esc(r.sub)} · ${esc(r.comments)} comments${safeUrl(r.url)?` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">open the post</a>`:''}</p><p>${esc(r.angle)}</p>${r.backup?`<p class="mut">Backup: ${esc(r.backup)}</p>`:''}</div>`:'';
- renderCars();renderStats();renderOwners();renderCoachSeries();renderLeads();
+ renderStats();renderOwners();renderCoachSeries();renderLeads();
  document.querySelectorAll('.slides[data-bg]').forEach(box=>{const d=box.closest('details');if(d&&d.open)loadBg(box)});
  document.querySelectorAll('.slides[data-car]').forEach(box=>{const c=(data.carousels||[]).find(x=>x.id===box.dataset.car);const d=box.closest('details');if(c&&d&&d.open)loadSlides(c,box)});
 }
@@ -453,15 +430,6 @@ function renderStats(){renderSetup();renderTop();
  $('tiles').innerHTML=`<div><b>${c('done')}/${ps.length}</b><span class="mut">posted this week</span></div><div><b>${c('missed')}</b><span class="mut">missed</span></div><div><b>${c('moved')}</b><span class="mut">moved</span></div><div><b>${fs.filter(f=>f.status==='done').length}/${fs.length}</b><span class="mut">filmed</span></div><div><b>${ss.filter(s=>frDone(s)&&frDone(s)===(s.frames||[]).length).length}/${ss.length}</b><span class="mut">story days done</span></div>`;
  const by={};data.posts.forEach(p=>{const b=by[p.slot]||(by[p.slot]={n:0,d:0});if(p.slot==='STORY'){if(dayDate(p.week,p.day)<new Date()){b.n++;if(frDone(p)===(p.frames||[]).length)b.d++}return}if(p.status){b.n++;if(p.status==='done')b.d++}});
  $('slots').innerHTML=Object.keys(S).map(k=>{const b=by[k]||{n:0,d:0};const pc=b.n?Math.round(b.d/b.n*100):0;return `<div class="row" style="--c:var(--${k})"><span>${S[k]}</span><span class="track"><i style="width:${pc}%"></i></span><em>${b.n?pc+'%':'–'}</em></div>`}).join('');
-}
-function renderCars(){
- const list=(data.carousels||[]).slice().sort((a,b)=>String(b.requested||'').localeCompare(String(a.requested||'')));
- const lab={queued:'In the queue: made within the hour while your computer is on',making:'Being made now…',ready:'Ready',failed:'Could not be made'};
- $('carlist').innerHTML=list.length?list.map(c=>{const st=c.status||'queued';const when=c.date?` · posts ${fmt(new Date(c.date+'T12:00:00'))}, 6 PM`:'';
-  let inner='';
-  if(st==='ready'){inner=`<div class="slides" id="cs-${esc(c.id)}" data-car="${esc(c.id)}"></div><p class="mut">Save all at once, or press and hold one slide to save just that one.</p><button class="big" type="button" data-saveall="${esc(c.id)}" style="margin-top:6px">Save all slides</button><p class="mut" id="sa-${esc(c.id)}-c"></p>${c.caption?`<div><p class="k">Caption</p><pre dir="rtl">${esc(c.caption)}</pre><button class="copy" type="button" data-copyc="${esc(c.id)}">Copy caption</button></div>`:''}${c.alt?`<div><p class="k">Alt text (not part of the caption)</p><p class="mut" style="margin:0">${esc(c.alt)}</p><button class="copy" type="button" data-copya="${esc(c.id)}">Copy alt text</button><p class="mut" style="margin:0">Instagram: Advanced settings → Accessibility → Write alt text. Optional.</p></div>`:''}
-<div><p class="k">Want changes?</p><textarea class="inp" id="chg-${esc(c.id)}" maxlength="800" placeholder="e.g. make slide 3 simpler, change the cover"></textarea><button class="big" type="button" data-chg="${esc(c.id)}" style="margin-top:8px">Send changes</button></div>`}
-  return `<div class="car"><p style="margin:0;font-weight:700">${esc(c.topic)}</p><p class="cst ${esc(st)}" style="margin:2px 0 0">${esc(lab[st]||st)}${esc(when)}${c.changes?' · changes requested':''}${c.error?' · '+esc(c.error):''}</p>${inner?det('c:'+c.id,'Open slides',inner):''}</div>`}).join(''):'<p class="mut">No carousels yet.</p>';
 }
 async function loadBg(box){
  if(!box||box.dataset.done)return;box.dataset.done='1';box.textContent='Loading backgrounds…';
@@ -530,12 +498,6 @@ document.addEventListener('change',async e=>{const sel=e.target.closest('select[
 const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
 $('leadform').addEventListener('submit',async e=>{e.preventDefault();const name=$('lname').value.trim();if(!name)return;const l={id:'l'+Date.now().toString(36),name,source:$('lsrc').value,status:'asked',date:ymd(new Date())};
  const b=e.target.querySelector('button[type=submit]');b.disabled=true;try{await mutate(d=>{(d.leads=d.leads||[]).push(l)},'New lead');e.target.reset();status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}b.disabled=false});
-$('carform').addEventListener('submit',async e=>{e.preventDefault();const topic=$('ctopic').value.trim();if(!topic)return;
- const req={id:new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,7),topic,type:$('ctype').value,wantSlides:Number($('cslides').value),notes:$('cnotes').value.trim(),source:$('csource').value.trim(),want:$('cwant').value||'',status:'queued',requested:new Date().toISOString()};
- const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;$('carmsg').textContent='Saving your request online…';
- try{await mutate(d=>{(d.carousels=d.carousels||[]).push(req)},'Carousel request: '+topic.slice(0,60));$('carform').reset();$('carmsg').textContent='Saved online ✓. Claude will make it within the hour.'}
- catch(err){$('carmsg').textContent='Not saved. Check your connection and tap the button again.'}
- btn.disabled=false});
 $('setup').addEventListener('submit',e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;key=k;ls.set('ghkey',k);$('setupmsg').textContent='Connecting…';load(true)});
 $('forget').addEventListener('click',()=>{ls.del('ghkey');key=null;show(false)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&!saving){Object.keys(pending).length?flush():load(false)}});
