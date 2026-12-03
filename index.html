@@ -433,7 +433,7 @@ function renderOwners(){
    +ideasBlock(r.onscreen,r.bg_ideas)+kv('Notes',esc(r.notes||''))+kv('Module',esc((r.audience?r.audience+' · ':'')+(r.module||'')));
   return `<div class="card ${pp&&pp.status==='done'?'done':''}"><div class="ct"><span class="time" style="font-size:18px">#${r.n} · ${esc(D[(d.getDay()+6)%7])} ${esc(fmt(d))}, ${esc(r.time)}</span>${st?`<span class="tag" style="--c:${st==='Posted ✓'?'var(--ok)':'#5f6672'}">${esc(st)}</span>`:''}</div><h3>${esc(r.title)}</h3>${det('o:'+r.n,'Script and details',inner)}</div>`}).join(''):'<p class="mut">No owner scripts.</p>';
 }
-const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. كل التفاصيل على الموقع: ba10.online\nولو حابب تبدأ، املا الفورم هناك.';
+const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. كل التفاصيل على الموقع: www.ba10.online\nولو حابب تبدأ، املا الفورم هناك.';
 const SETUP=[
  ['wa','Pre-filled WhatsApp links','One per channel: people who message first start with their goal already written (copy below)'],
  ['bio','Bio','«بقولك ليه، مش بس إزاي · بيوميكانيكس · أونلاين كوتشينج ⬇️» + your link'],
