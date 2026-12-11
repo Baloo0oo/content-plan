@@ -147,6 +147,12 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 .ev .fr{align-items:center}.ev .fr h3{margin:0}
 .ev .btns button{min-height:40px;font-size:14px;border-radius:11px}
 .guide{margin:4px 0 0;padding-inline-start:20px}.guide li{margin:4px 0;font-size:15px}
+.cps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cps button{min-height:48px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;background:var(--acc);color:var(--accink)}
+.cps button+button{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.res h3{font-size:19px;margin:0 0 4px}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
+.resgrid .card{margin:0}
 .sugg{font-size:11px;font-weight:800;color:var(--mute);letter-spacing:.06em}
 .btns button[aria-pressed=true][data-s=done],.box[aria-checked=true]{color:var(--accink)}
 @media(max-width:899px){.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px;background:#16181fee;backdrop-filter:blur(12px);padding-bottom:0}
@@ -170,6 +176,7 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <button role="tab" data-tab="today" aria-selected="true" id="t-today"><b>●</b>Today</button>
 <button role="tab" data-tab="week" aria-selected="false" id="t-week"><b>▦</b>Week</button>
 <button role="tab" data-tab="scripts" aria-selected="false" id="t-scripts"><b>✎</b>Series</button>
+<button role="tab" data-tab="research" aria-selected="false" id="t-research"><b>⌕</b>Research</button>
 <button role="tab" data-tab="leads" aria-selected="false" id="t-leads"><b>☎</b>Leads</button>
 <button role="tab" data-tab="stats" aria-selected="false" id="t-stats"><b>▲</b>Stats</button>
 </nav>
@@ -204,6 +211,8 @@ textarea.inp{min-height:88px;padding:8px 10px;line-height:1.5}
 <div id="coachseries"></div>
 <div id="owners" hidden></div>
 </section>
+
+<section class="view" id="v-research" hidden><div id="reslist"></div></section>
 
 <section class="view" id="v-leads" hidden>
 <div class="tiles" id="ltiles"></div>
@@ -405,7 +414,7 @@ function render(){
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?' · today':''}`;
  const left=ps.filter(p=>!p.status).length,fl=fs.filter(f=>f.status!=='done'&&f.where).length;
  const sc0=storyOf(cur,sel);
- $('htitle').textContent=tab==='leads'?'Leads':tab==='scripts'?'Series':tab==='today'?((fs.length||ps.length)?`${fl} to film · ${left} to post`:'Day off'):tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
+ $('htitle').textContent=tab==='leads'?'Leads':tab==='research'?'Research':tab==='scripts'?'Series':tab==='today'?((fs.length||ps.length)?`${fl} to film · ${left} to post`:'Day off'):tab==='week'?'This week':tab==='car'?'Carousels':'Stats';
  $('strip').innerHTML=D.map((n,d)=>{const p=postsOf(cur,d),f=filmsOf(cur,d);const dots=[];
   if(p.length&&p.every(x=>x.status==='done'))dots.push('var(--ok)');else if(p.some(x=>x.status==='missed'))dots.push('var(--red)');
   if(f.length)dots.push(f.every(x=>x.status==='done')?'var(--ok)':'var(--FILM)');
@@ -511,7 +520,25 @@ function saveAll(btn){
  const z=new JSZip();files.forEach(f=>z.file(f.name,f));
  z.generateAsync({type:'blob'}).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=c.id+'-slides.zip';document.body.appendChild(a);a.click();a.remove();say('Downloaded '+c.id+'-slides.zip with all '+files.length+' slides.')});
 }
-function setTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
+let res=null,resBusy=false;
+const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+async function loadResearch(){
+ if(resBusy)return;resBusy=true;const box=$('reslist');if(!res)box.innerHTML='<p class="mut">Loading research…</p>';
+ try{const r=await fetch(API+'research.json',{headers:headers({'Accept':'application/vnd.github.raw+json'}),cache:'no-store'});if(!r.ok)throw 0;
+  const n=await r.json();if(JSON.stringify(n)!==JSON.stringify(res)){res=n;drawResearch()}}
+ catch(e){if(!res)box.innerHTML='<p class="mut">Could not load the research. Check your connection, then open this tab again.</p>'}
+ resBusy=false;
+}
+function drawResearch(){
+ const days=[...new Set(res.map(s=>s.date))];
+ $('reslist').innerHTML=days.map(d=>{const L=res.filter(s=>s.date===d);
+  return `<h2 style="font-size:18px;margin:18px 0 8px">${esc(longDate(d))} <span class="mut" style="font-weight:400">· ${L.length} ${L.length===1?'topic':'studies'}</span></h2><div class="resgrid">${L.map(s=>{
+   const links=s.links.map((u,i)=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${/pubmed/.test(u)&&s.links.length<4?'PubMed':/doi\.org/.test(u)&&s.links.length<4?'Journal page':s.links.length<4?'Full text':'Source '+(i+1)}</a>`:'').filter(Boolean).join(' · ');
+   return `<div class="card res"><h3 dir="rtl">${esc(s.title)}</h3><p class="mut" style="margin:0">${esc(s.name)}</p>${s.hook?`<p dir="rtl" style="margin:8px 0 0">${esc(s.hook)}</p>`:''}
+<div class="cps"><button type="button" data-copyres="spoken" data-rid="${esc(s.id)}">Copy script</button><button type="button" data-copyres="caption" data-rid="${esc(s.id)}"${s.caption?'':' disabled'}>Copy caption</button></div>
+${det('rs:'+s.id,'Read the script, with the images',`<pre dir="rtl">${esc(s.script)}</pre>`)}${det('rc:'+s.id,'Read the caption',`<pre dir="rtl">${esc(s.caption)}</pre>`)}${det('ri:'+s.id,'About the study',(s.en?`<p>${esc(s.en)}</p>`:'')+`<p>${links}</p><p class="mut">Screenshots: OneDrive › Research Reels › ${esc(s.id.split('/').join(' › '))}</p>`)}</div>`}).join('')}</div>`}).join('')||'<p class="mut">No research yet.</p>';
+}
+function setTab(t){tab=t;if(t==='research')loadResearch();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
 function stepWeek(n){const ws=weeks(),i=ws.indexOf(cur)+n;if(i<0||i>=ws.length)return;cur=ws[i];sel=isToday(cur,todayIdx())?todayIdx():0;render()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
 $('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sel=+b.dataset.d;render()});
@@ -530,6 +557,7 @@ document.addEventListener('click',async e=>{
  const ca=e.target.closest('button[data-copya]');if(ca){const c=(data.carousels||[]).find(x=>x.id===ca.dataset.copya);try{await navigator.clipboard.writeText((c&&c.alt)||'');ca.textContent='Copied ✓'}catch(err){ca.textContent='Copy failed'}return}
  const co=e.target.closest('button[data-copyo]');if(co){const [n,f]=co.dataset.copyo.split('|');const r=(data.ownerScripts||[]).find(x=>String(x.n)===n);let txt=r?r[f]||'':'';if(f==='onscreen')txt=txt.split(' | ').join('\n');try{await navigator.clipboard.writeText(txt);co.textContent='Copied ✓'}catch(err){co.textContent='Copy failed: select the text instead'}return}
  const cct=e.target.closest('button[data-copycta]');if(cct){const q=byId(cct.dataset.copycta);try{await navigator.clipboard.writeText((q&&q.cta)||'');cct.textContent='Copied ✓'}catch(err){cct.textContent='Copy failed'}return}
+ const crs=e.target.closest('button[data-copyres]');if(crs){const s=(res||[]).find(x=>x.id===crs.dataset.rid),f=crs.dataset.copyres,label=f==='spoken'?'Copy script':'Copy caption';try{await navigator.clipboard.writeText(s[f]);crs.textContent='Copied ✓'}catch(err){crs.textContent='Copy failed'}setTimeout(()=>{crs.textContent=label},2000);return}
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);try{await navigator.clipboard.writeText(w?w.url:'');cwa.textContent='Copied ✓'}catch(err){cwa.textContent='Copy failed'}return}
  const crp=e.target.closest('button[data-copyreply]');if(crp){const r=(data.replies||[]).find(x=>x.key===crp.dataset.copyreply);try{await navigator.clipboard.writeText(r?r.text:'');crp.textContent='Copied ✓'}catch(err){crp.textContent='Copy failed'}return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){try{await navigator.clipboard.writeText(DMTEXT);cdm.textContent='Copied ✓'}catch(err){cdm.textContent='Copy failed'}return}
