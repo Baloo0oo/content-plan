@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Copy</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0c0d12;color:#f3f3f6;font:18px/1.8 "Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+button{position:sticky;top:12px;width:100%;min-height:64px;border:0;border-radius:16px;background:#3ee6c1;color:#06362c;font:800 20px/1 inherit;font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #7c8cff;outline-offset:2px}
+#msg{color:#9a9ca8;font-size:15px;margin:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;background:#16181f;border-radius:16px;padding:16px}
+</style></head><body><main><button type="button" id="b" hidden>Copy</button><p id="msg" aria-live="polite">Loading…</p><pre id="t" dir="rtl"></pre></main>
+<script>
+// The text travels inside the link, after the #, so it is never sent to a server. Links are made by stories/make_rtl.py.
+(async()=>{
+ const $=i=>document.getElementById(i);let text='',label='';
+ try{
+  const [l,z]=location.hash.slice(1).split('.');label=decodeURIComponent(l);
+  const bytes=Uint8Array.from(atob(z.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+ }catch(e){$('msg').textContent='This link is incomplete, or the browser is too old. Use the copy buttons in the planner’s Research tab instead.';return}
+ $('t').textContent=text;$('b').hidden=false;$('b').textContent='Copy '+label;document.title='Copy '+label;
+ const copy=async auto=>{try{await navigator.clipboard.writeText(text);$('b').textContent='Copied ✓';$('msg').textContent='Copied. Now paste it in your app.'}
+  catch(e){$('msg').textContent=auto?'Tap the button to copy everything.':'Copy failed. Press and hold the text to copy it.'}};
+ $('b').onclick=()=>copy(false);copy(true);
+ addEventListener('hashchange',()=>location.reload());
+})();
+</script></body></html>
