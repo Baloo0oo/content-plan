@@ -120,6 +120,7 @@ pre{white-space:pre-wrap;font:17px/1.85 Cairo,sans-serif;background:var(--card2)
 <button role="tab" data-tab="today" aria-selected="true">Today</button>
 <button role="tab" data-tab="week" aria-selected="false">Week</button>
 <button role="tab" data-tab="research" aria-selected="false">Research</button>
+<button role="tab" data-tab="reddit" aria-selected="false">Reddit</button>
 <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
 </nav>
 <div class="wrap">
@@ -146,6 +147,16 @@ pre{white-space:pre-wrap;font:17px/1.85 Cairo,sans-serif;background:var(--card2)
 </section>
 
 <section class="view" id="v-research" hidden><div id="reslist"></div></section>
+
+<section class="view" id="v-reddit" hidden><div class="grid2">
+<form class="card" id="rform"><h3>Add a Reddit topic</h3><div class="dl">
+<div class="two"><input class="inp" name="sub" placeholder="Subreddit, e.g. weightroom" dir="auto"><input class="inp" name="url" type="url" placeholder="Post link https://…"></div>
+<input class="inp" name="topic" placeholder="Topic: what people are asking" dir="auto" required>
+<input class="inp" name="angle" placeholder="Your angle on it" dir="auto">
+<input class="inp" name="idea" placeholder="Content idea it turns into" dir="auto">
+<input class="inp" name="note" placeholder="Notes" dir="auto">
+<button class="btn" type="submit">Save topic</button></div></form>
+<div id="rlist"></div></div></section>
 
 <section class="view" id="v-stats" hidden><div class="grid2">
 <div><div class="tiles" id="tiles"></div>
@@ -327,7 +338,7 @@ function render(){
  $('back').hidden=tab!=='today'||td;
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?'':' · not today'}`;
  const parts=[];if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
- $('htitle').textContent=tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
+ $('htitle').textContent=tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
  let h='';
  h+=ps.map(p=>postCard(p,td)).join('');
  if(td){const m=missedList();h+=m.slice(0,3).map(missedCard).join('')+(m.length>3?`<p class="mut">${m.length-3} more not ticked: see the Week tab.</p>`:'')}
@@ -339,7 +350,7 @@ function render(){
  $('wklabel').textContent=`Week of ${fmt(dayDate(cur,0))}`;$('sidelabel').textContent=`Week of ${fmt(dayDate(cur,0))}`;
  $('week').innerHTML=weekList(cur);$('sideweek').innerHTML=$('week').innerHTML;
  const ex=data.extras||[];$('extras').innerHTML=ex.length?det('extras',`Extra ideas, not on the plan (${ex.length})`,ex.map(x=>`<div><p class="k">${esc(S[x.slot]||x.slot)}</p><p dir="auto">${esc(x.topic)}</p>${x.script?`<pre dir="rtl">${esc(x.script)}</pre>`:''}</div>`).join('')):'';
- renderStats();
+ renderStats();renderReddit();
  document.querySelectorAll('.slides[data-bg]').forEach(box=>{const d=box.closest('details');if(d&&d.open)loadBg(box)});
 }
 const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. كل التفاصيل على الموقع: www.ba10.online\nولو حابب تبدأ، املا الفورم هناك.';
@@ -364,6 +375,22 @@ function renderStats(){renderSetup();
  const by={};all.filter(p=>isPast(p.week,p.day)||p.status).forEach(p=>{const k=kindOf(p);const b=by[k]||(by[k]={n:0,d:0});b.n++;if(p.status==='done')b.d++});
  $('slots').innerHTML=Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,b])=>{const pc=Math.round(b.d/b.n*100);return `<div class="r"><span>${esc(k)}</span><span class="track"><i style="width:${pc}%"></i></span><em>${pc}%</em></div>`}).join('')||'<p class="mut">Nothing posted yet.</p>';
 }
+// Reddit topics: data.topics, saved with mutate() like the setup ticks
+const RST=['New','Picked','Filmed','Posted','Dropped'];
+const subOf=s=>String(s||'').trim().replace(/^\/?r\//i,'');
+function renderReddit(){
+ const L=data.topics||[];const n=s=>L.filter(t=>(t.status||'New')===s).length;
+ $('rlist').innerHTML=(L.length?`<p class="mut" style="margin:14px 0 0">${RST.map(s=>`${s} ${n(s)}`).join(' · ')}</p>`:'<div class="empty">No Reddit topics yet. Add one with the form.</div>')
+ +L.map(t=>{const u=safeUrl(t.url),st=t.status||'New';const f=(k,l)=>`<label class="mut">${l}<input class="inp" data-rt="${esc(t.id)}" data-rf="${k}" dir="auto" value="${esc(t[k]||'')}"></label>`;
+  return `<div class="card ${st==='Posted'||st==='Dropped'?'done':''}"><div class="lbl">${t.sub?'r/'+esc(subOf(t.sub))+' · ':''}${esc(st)}</div><div class="big" dir="auto">${esc(t.topic)}</div>
+<div class="meta">${t.angle?`<span dir="auto">Angle: <b>${esc(t.angle)}</b></span>`:''}${t.idea?`<span dir="auto">Idea: <b>${esc(t.idea)}</b></span>`:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Open post</a>`:''}</div>
+<select class="inp" data-rt="${esc(t.id)}" data-rf="status" aria-label="Status">${RST.map(s=>`<option${s===st?' selected':''}>${s}</option>`).join('')}</select>
+${det('rt:'+t.id,'Edit',f('sub','Subreddit')+f('url','Post link')+f('topic','Topic')+f('angle','Angle')+f('idea','Content idea')+f('note','Notes')+`<button class="linkbtn" type="button" data-rdel="${esc(t.id)}">Delete this topic</button>`)}</div>`}).join('');
+}
+async function saveTopic(fn,msg){status('Saving online…');try{await mutate(fn,msg);status('Saved online ✓ · '+stamp(),'ok');return true}catch(e){status('Not saved, check your connection and try again','warn');return false}}
+$('rform').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target),t={id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10)};
+ for(const [k,v] of fd)t[k]=k==='sub'?subOf(v):String(v).trim();if(!t.topic)return;
+ if(await saveTopic(d=>{d.topics=d.topics||[];d.topics.unshift(t)},'Reddit topic: '+t.topic.slice(0,60)))e.target.reset()});
 let res=null,resBusy=false;
 const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
 async function loadResearch(){
@@ -413,6 +440,7 @@ document.addEventListener('click',async e=>{
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const yt=e.target.closest('button[data-shorts]');if(yt){const p=byId(yt.dataset.shorts);if(p)change(p.id,{shorts:!p.shorts});return}
  const st=e.target.closest('button[data-setup]');if(st){const k=st.dataset.setup;try{await mutate(d=>{d.setup=d.setup||{};d.setup[k]=!d.setup[k]},'Setup: '+k);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
+ const rd=e.target.closest('button[data-rdel]');if(rd){if(confirm('Delete this Reddit topic?'))saveTopic(d=>{d.topics=(d.topics||[]).filter(x=>x.id!==rd.dataset.rdel)},'Reddit topic deleted');return}
  const sb=e.target.closest('button[data-savebg]');if(sb){const [key,n,ext0]=sb.dataset.savebg.split('|');const ext=ext0||'png';const files=[];for(let i=1;i<=+n;i++){const b=blobs['bg:'+key+'/'+i];if(!b){sb.nextElementSibling.textContent='Wait until all the covers have loaded, then tap again.';return}files.push(new File([b],`${key}-bg-${String(i).padStart(2,'0')}.${ext}`,{type:ext==='png'?'image/png':'image/jpeg'}))}shareOrZip(files,key+'-covers',sb.nextElementSibling);return}
  const cct=e.target.closest('button[data-copycta]');if(cct){copyBtn(cct,(byId(cct.dataset.copycta)||{}).cta);return}
  const crs=e.target.closest('button[data-copyres]');if(crs){const s=(res||[]).find(x=>x.id===crs.dataset.rid);copyBtn(crs,s&&s[crs.dataset.copyres]);return}
@@ -421,6 +449,7 @@ document.addEventListener('click',async e=>{
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
 document.addEventListener('change',e=>{
+ const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
  const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
 $('setup').addEventListener('submit',e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;key=k;ls.set('ghkey',k);$('setupmsg').textContent='Connecting…';load(true)});
