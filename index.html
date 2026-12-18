@@ -256,30 +256,32 @@ const midnight=()=>{const x=new Date();x.setHours(0,0,0,0);return x};
 const isPast=(w,d)=>dayDate(w,d)<midnight();
 const nextDay=(w,d)=>d<6?[w,d+1]:[wkOf(dayDate(w,7)),0];
 const suf=p=>p.id.slice(p.week.length+1);
-const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
+const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
 const byId=id=>data.posts.find(p=>p.id===id);
-const titleOf=p=>p.mytopic||p.topic;
-const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron physics','b2':'Who wins?','8':'Real result','r':'Question of the week','0':'Life video','7':'Training tips'};
+const titleOf=p=>p.mytopic||(p.slot==='REDDIT'&&p.week>='2026-12-14'?'Remake of the week':p.topic);
+const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron physics','b2':'Who wins?','8':'Real result','r':'Remake of the week','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
 const isBio=p=>p.slot==='BIOMECH';
 // where it's filmed, how long it takes, how
 const HOW={'1':['at home','~30 min','You to camera + 2–3 screen recordings.'],'4':['at home','~20 min','Green screen.'],'cc':['at home','~30 min','Talking to camera, or biomech graphics for the force lessons.'],
- '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~15 min','Optional. Green screen over the post, no username.'],
+ '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~30 min','Optional. Copy the format of one outlier from the swipe file, never its words.'],
  '2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],'b2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.']};
 const howOf=p=>HOW[suf(p)]||['at home','~30 min',''];
+const CTA='Call to action: one line, under 2 s, at the very end, then cut';
 const GUIDE={
- SYSTEM:['Hook: the problem your viewer has, in one line','Show the tool on screen (2–3 screen recordings)','What it changes for the client','One call to action. 30–45 s'],
- PROOF:['Open with the result (the number or the "after")','Where they started','The 1–2 things you changed','One call to action. Name and face hidden'],
- FORM:['The "before" clip','Your review: mark what you saw','The "after" clip','One call to action'],
- BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only'],
+ REMAKE:['Pick one outlier from the swipe file (3x+ its creator\'s usual views)','Keep its hook pattern, pacing and format','Your topic, your own words (/ig-reel or /video-ideas writes it)',CTA],
+ SYSTEM:['Hook: the problem your viewer has, in one line','Show the tool on screen (2–3 screen recordings)','What it changes for the client','30–45 s',CTA],
+ PROOF:['Open with the result (the number or the "after")','Where they started','The 1–2 things you changed','Name and face hidden',CTA],
+ FORM:['The "before" clip','Your review: mark what you saw','The "after" clip',CTA],
+ BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only',CTA],
  COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
- NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway, then one call to action'],
- RESEARCH:['Hook: the finding in one line','Who was studied, for how long, how it was measured','The limits, in one line','What to do with it, then one call to action'],
- TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway, then one call to action'],
+ NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway',CTA],
+ RESEARCH:['Hook: the finding in one line','Who was studied, for how long, how it was measured','The limits, in one line','What to do with it',CTA],
+ TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway',CTA],
  LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
- REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway']};
-function guideOf(p){if(p.slot==='COACHING')return suf(p)==='8'?(/form/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
+ REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway',CTA]};
+function guideOf(p){if(suf(p)==='r'&&p.week>='2026-12-14')return GUIDE.REMAKE;if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
 function guideBlock(p){const g=guideOf(p);return g?`<p class="lbl">How the script goes</p><ol class="guide">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
 function det(key,label,inner){return `<details class="more" data-k="${esc(key)}"${openSet.has(key)?' open':''}><summary>${esc(label)}</summary><div class="dl">${inner}</div></details>`}
 function kv(k,v){return v?`<div><p class="k">${esc(k)}</p><p>${v}</p></div>`:''}
@@ -302,8 +304,7 @@ function details(p){
  if(p.cta)h+=`<div><p class="k">End the video with (one call to action)</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`;
  if(r){const u=safeUrl(r.url);h+=kv('Reddit post',`${esc(r.topic)} · ${esc(r.sub)} · ${esc(r.comments)} comments${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">open</a>`:''}`)+kv('Angle',esc(r.angle||''))}
  h+=scriptBits(p)+moveSelect(p);
- if(p.status==='done'){h+=`<div><p class="k">Results after 48 hours</p><div class="two">${[['views','Views'],['saves','Saves'],['shares','Shares'],['follows','Follows']].map(([f,l])=>`<label class="mut">${l}<input class="inp" id="${f}-${esc(p.id)}" data-id="${esc(p.id)}" data-f="${f}" inputmode="numeric" value="${esc(p[f]||'')}"></label>`).join('')}</div></div>`
-  +`<label class="mut" style="display:flex;gap:10px;align-items:center;min-height:44px"><button type="button" class="box" role="checkbox" data-shorts="${esc(p.id)}" aria-checked="${!!p.shorts}" aria-label="Also posted to YouTube Shorts">✓</button>Also posted to YouTube Shorts</label>`}
+ if(p.status==='done'){h+=`<div><p class="k">Results after 48 hours</p><div class="two">${[['views','Views'],['saves','Saves'],['shares','Shares'],['follows','Follows']].map(([f,l])=>`<label class="mut">${l}<input class="inp" id="${f}-${esc(p.id)}" data-id="${esc(p.id)}" data-f="${f}" inputmode="numeric" value="${esc(p[f]||'')}"></label>`).join('')}</div></div>`}
  return h}
 function postCard(p,today){
  const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
@@ -311,7 +312,19 @@ function postCard(p,today){
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card ${done?'done':''}"><div class="lbl">${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
-<button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
+<button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${xpost(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
+function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
+function xpost(p){return `<div style="margin-top:8px">${tick(p.id,'tiktok',p.tiktok,'Also posted to TikTok')}${tick(p.id,'shorts',p.shorts,'Also posted to YouTube Shorts')}<p class="mut" style="margin:0">Facebook shares it by itself once auto-share is on.</p></div>`}
+const tasksOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot==='TASK');
+function prevDay(w,d){return d>0?[w,d-1]:[wkOf(dayDate(w,-1)),6]}
+function jobsCard(w,d){const T=tasksOf(w,d);const [pw,pd]=prevDay(w,d);const Y=postsOf(pw,pd).filter(p=>!p.optional||p.status==='done');
+ const logOn=dayDate(w,d)>=new Date('2026-12-18T00:00:00');
+ if(!T.length&&!(Y.length&&logOn))return '';
+ const used=p=>{const y=data.posts.find(x=>x.week===pw&&x.day===pd&&x.task==='trial');return `<input class="inp" data-id="${esc(p.id)}" data-f="used" dir="auto" placeholder="Which 3 did you post?" value="${esc(p.used||'')}">${y&&y.used?`<p class="mut" style="margin:4px 0 0">Yesterday: ${esc(y.used)}</p>`:''}`};
+ const task=p=>`<div class="fi"><div style="display:flex;gap:12px;align-items:flex-start"><button type="button" class="box" role="checkbox" data-task="${esc(p.id)}" aria-checked="${p.status==='done'}" aria-label="${esc(p.topic)}">✓</button><span class="ft" dir="auto">${esc(p.topic)} <span class="mut" style="font-weight:400">· ${esc(p.mins)} min</span></span></div><p class="mut" style="margin:4px 0 6px" dir="auto">${esc(p.note||'')}</p>${p.task==='trial'?used(p):''}${p.task==='follows'?`<input class="inp" data-id="${esc(p.id)}" data-f="used" dir="auto" placeholder="The 3 reels" value="${esc(p.used||'')}">`:''}</div>`;
+ const num=(p,f,l)=>`<label class="mut">${l}<input class="inp" data-id="${esc(p.id)}" data-f="${f}" inputmode="numeric" value="${esc(p[f]||'')}"></label>`;
+ const log=logOn?Y.map(p=>`<div class="fi"><span class="ft">Log yesterday's reel <span class="mut" style="font-weight:400">· 2 min</span></span><p class="mut" style="margin:2px 0 6px" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}</p><div class="two" style="grid-template-columns:repeat(3,1fr)">${num(p,'visits','Profile visits')}${num(p,'taps','Link taps')}${num(p,'dms','DMs + «كوتش»')}</div></div>`).join(''):'';
+ return `<div class="card"><div class="lbl">Quick jobs today</div>${T.map(task).join('')}${log}</div>`}
 function missedCard(p){return `<div class="card warn"><div class="lbl">Not posted · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span></div>
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="back" type="button" data-post="${esc(p.id)}">I did post it</button></div>`}
@@ -330,7 +343,7 @@ function weekList(w){
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
   return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small></span>${chip(p)}</button>`).join('')}).join('')}</div>`}
 function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);
- return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
+ return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){
  if(!cur)pickToday();
  const td=isToday(cur,sel);const ps=postsOf(cur,sel);const [nw,nd]=nextDay(cur,sel);const tm=postsOf(nw,nd).filter(p=>!p.status);
@@ -340,7 +353,7 @@ function render(){
  const parts=[];if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
  $('htitle').textContent=tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
  let h='';
- h+=ps.map(p=>postCard(p,td)).join('');
+ h+=ps.map(p=>postCard(p,td)).join('')+jobsCard(cur,sel);
  if(td){const m=missedList();h+=m.slice(0,3).map(missedCard).join('')+(m.length>3?`<p class="mut">${m.length-3} more not ticked: see the Week tab.</p>`:'')}
  if(sel===1)h+=gymCard(cur);
  h+=tm.map(filmCard).join('');
@@ -367,11 +380,12 @@ const SETUP=[
 function renderSetup(){const s=data.setup||{};$('setuplist').innerHTML=SETUP.map(([k,l,h])=>`<div class="fi"><div style="display:flex;gap:12px;align-items:flex-start"><button type="button" class="box" role="checkbox" data-setup="${k}" aria-checked="${!!s[k]}" aria-label="${esc(l)}">✓</button><span class="ft">${esc(l)}<br><span class="mut" dir="auto" style="font-weight:400">${esc(h)}</span></span></div>${k==='highlights'&&data.highlightCovers?det('hl','Highlight covers',bgBlock(data.highlightCovers,'Covers')):''}${k==='wa'?det('walinks','Copy a link',(data.waLinks||[]).map(w=>`<div><p class="k">${esc(w.label)}</p><pre dir="rtl">${esc(w.text)}</pre><button class="copy" type="button" data-copywa="${esc(w.key)}">Copy link</button></div>`).join('')):''}${k==='dm'?det('dmtext','The DM reply text',`<pre dir="rtl">${esc(DMTEXT)}</pre><button class="copy" type="button" data-copydm="1">Copy</button>`):''}</div>`).join('')}
 function renderStats(){renderSetup();
  const n=v=>parseInt(String(v||'').replace(/\D/g,''))||0;
- const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY');
+ const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK');
  const top=all.filter(p=>p.status==='done').map(p=>({p,sc:n(p.saves)+n(p.shares)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,5);
  $('toplist').innerHTML=top.length?top.map(x=>`<p style="margin:6px 0"><b>${x.sc}</b> · ${esc(kindOf(x.p))} · <span dir="auto">${esc(titleOf(x.p))}</span></p>`).join(''):'<p class="mut">Fill in saves and shares on posted reels (open a posted reel’s details) and your best posts show up here.</p>';
  const wk=all.filter(p=>p.week===cur&&!p.optional),ss=data.posts.filter(p=>p.week===cur&&p.slot==='STORY');
- $('tiles').innerHTML=`<div><b>${wk.filter(p=>p.status==='done').length}/${wk.length}</b><span class="mut">posted this week</span></div><div><b>${wk.filter(p=>p.status==='missed').length}</b><span class="mut">skipped</span></div><div><b>${ss.filter(s=>s.status==='done').length}/${ss.length}</b><span class="mut">story days done</span></div>`;
+ const nn=f=>all.filter(p=>p.week===cur).reduce((s,p)=>s+n(p[f]),0);
+ $('tiles').innerHTML=`<div><b>${nn('visits')}</b><span class="mut">profile visits this week</span></div><div><b>${nn('taps')}</b><span class="mut">link taps this week</span></div><div><b>${nn('dms')}</b><span class="mut">DMs + «كوتش» this week</span></div><div><b>${wk.filter(p=>p.status==='done').length}/${wk.length}</b><span class="mut">posted this week</span></div><div><b>${wk.filter(p=>p.status==='missed').length}</b><span class="mut">skipped</span></div><div><b>${ss.filter(s=>s.status==='done').length}/${ss.length}</b><span class="mut">story days done</span></div>`;
  const by={};all.filter(p=>isPast(p.week,p.day)||p.status).forEach(p=>{const k=kindOf(p);const b=by[k]||(by[k]={n:0,d:0});b.n++;if(p.status==='done')b.d++});
  $('slots').innerHTML=Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,b])=>{const pc=Math.round(b.d/b.n*100);return `<div class="r"><span>${esc(k)}</span><span class="track"><i style="width:${pc}%"></i></span><em>${pc}%</em></div>`}).join('')||'<p class="mut">Nothing posted yet.</p>';
 }
@@ -438,7 +452,8 @@ document.addEventListener('click',async e=>{
  const sk=e.target.closest('button[data-skip]');if(sk){change(sk.dataset.skip,{status:'missed'});return}
  const tw=e.target.closest('button[data-tomorrow]');if(tw){const [w,d]=nextDay(wkOf(new Date()),todayIdx());change(tw.dataset.tomorrow,{week:w,day:d,status:'',time:'2 PM'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
- const yt=e.target.closest('button[data-shorts]');if(yt){const p=byId(yt.dataset.shorts);if(p)change(p.id,{shorts:!p.shorts});return}
+ const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,{[f]:!p[f]});return}
+ const ta=e.target.closest('button[data-task]');if(ta){const p=byId(ta.dataset.task);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const st=e.target.closest('button[data-setup]');if(st){const k=st.dataset.setup;try{await mutate(d=>{d.setup=d.setup||{};d.setup[k]=!d.setup[k]},'Setup: '+k);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
  const rd=e.target.closest('button[data-rdel]');if(rd){if(confirm('Delete this Reddit topic?'))saveTopic(d=>{d.topics=(d.topics||[]).filter(x=>x.id!==rd.dataset.rdel)},'Reddit topic deleted');return}
  const sb=e.target.closest('button[data-savebg]');if(sb){const [key,n,ext0]=sb.dataset.savebg.split('|');const ext=ext0||'png';const files=[];for(let i=1;i<=+n;i++){const b=blobs['bg:'+key+'/'+i];if(!b){sb.nextElementSibling.textContent='Wait until all the covers have loaded, then tap again.';return}files.push(new File([b],`${key}-bg-${String(i).padStart(2,'0')}.${ext}`,{type:ext==='png'?'image/png':'image/jpeg'}))}shareOrZip(files,key+'-covers',sb.nextElementSibling);return}
