@@ -323,6 +323,59 @@ function scriptBits(p){let h='';
  return h+ideasBlock(p.onscreen,p.bg_ideas)}
 function ideaInput(p){return `<div><p class="k">Your own idea instead (leave empty to use the suggestion)</p><input class="inp" id="my-${esc(p.id)}" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="${esc(p.topic)}" value="${esc(p.mytopic||'')}"></div>`}
 function moveSelect(p){return `<div><p class="k">Move to another day this week</p><select class="inp" data-move="${esc(p.id)}">${D.map((n,d)=>`<option value="${d}"${d===p.day?' selected':''}>${DL[d]} ${esc(fmt(dayDate(p.week,d)))}</option>`).join('')}</select></div>`}
+const BUF={org:'6b193ffe74e84d16a5b0eba3',ig:'6b1d77ef5ead0a865daba269',tt:'6b1940775ead0a865d6bf724',yt:'6b1948cd5ead0a865d6c72c2'},pubFile={},pubD={};
+const pubPref=()=>{try{return JSON.parse(ls.get('pubpref')||'{}')}catch(e){return {}}};
+function pubBox(p){
+ if(p.buf)return `<p class="mut" style="margin:0">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'} on ${esc(p.buf.to.join(', '))}. Check or change it in Buffer.</p>`;
+ const d={...pubPref(),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
+ const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(d.time||'14:00'),f=pubFile[p.id];
+ return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
+<label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB</p>`:''}
+<label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap)}</textarea></label>
+<div class="two"><label class="mut">When<select class="inp" name="mode">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut">Day and time<input class="inp" type="datetime-local" name="when" value="${esc(when)}"></label></div>
+<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
+<div class="two"><label class="mut">Type<select class="inp" name="igType">${o('igType',[['reel','Reel'],['story','Story'],['post','Feed post']],'reel')}</select></label><label class="mut">First comment<input class="inp" name="igComment" dir="auto" value="${v('igComment')}"></label></div>
+<label class="mut"><input type="checkbox" name="igFeed"${c('igFeed')}> Show the reel on my grid too</label><p class="mut" style="margin:0">Facebook gets reels by itself (auto-share is on).</p></fieldset>
+<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="yt"${c('yt')}> YouTube</label></legend>
+<label class="mut">Title (up to 100, no &lt; or &gt;)<input class="inp" name="ytTitle" dir="auto" maxlength="100" value="${v('ytTitle',p.mytopic||p.topic)}"></label>
+<div class="two"><label class="mut">Type<select class="inp" name="ytType">${o('ytType',[['short','Short'],['regularVideo','Normal video']],'short')}</select></label><label class="mut">Who can see it<select class="inp" name="ytPriv">${o('ytPriv',[['public','Public'],['unlisted','Unlisted'],['private','Private']],'public')}</select></label></div>
+<div class="two"><label class="mut">Category<select class="inp" name="ytCat">${o('ytCat',[['17','Sports'],['26','Howto & Style'],['27','Education'],['22','People & Blogs']],'17')}</select></label><label class="mut" style="align-self:end"><input type="checkbox" name="ytNotify"${c('ytNotify')}> Notify subscribers</label></div></fieldset>
+<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="tt"${c('tt')}> TikTok</label></legend>
+<label class="mut"><input type="checkbox" name="ttPromo"${c('ttPromo',false)}> Promotes my own coaching (adds "Promotional content")</label></fieldset>
+<button class="btn" type="submit">Send to the platforms</button><p class="mut" data-pubmsg style="margin:0"></p></form>`}
+async function publish(form){
+ const id=form.dataset.pub,p=byId(id),f=pubFile[id],fd=Object.fromEntries(new FormData(form)),msg=form.querySelector('[data-pubmsg]'),btn=form.querySelector('button[type=submit]');
+ const say=t=>{msg.textContent=t};const on=k=>!!fd[k];
+ if(!f)return say('Choose the video first.');if(f.size>100*1048576)return say('That video is over 100 MB. Export it smaller and try again.');
+ if(!on('ig')&&!on('yt')&&!on('tt'))return say('Tick at least one platform.');
+ if(on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle)))return say('YouTube needs a title without < or >.');
+ if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
+ let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
+ ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
+ btn.disabled=true;const H={'Authorization':'Bearer '+key};
+ try{
+  say('Uploading the video… keep this page open.');
+  const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
+  const u=await fetch(AUTH+'/buffer/upload?name='+encodeURIComponent('ba10-'+id+ext)+'&org='+BUF.org,{method:'POST',headers:H,body:f});
+  const ut=await u.text();if(u.status===401){key=null;ls.del('ba10s');show(false);return}
+  let a={};try{a=JSON.parse(ut)}catch(e){}if(!u.ok||!a.id)throw new Error('Upload failed ('+u.status+'). '+ut.slice(0,160));
+  const base={text:fd.cap||'',schedulingType:'automatic',mode:at?'customScheduled':'shareNow',assets:[{video:{id:a.id}}],...(at?{dueAt:at}:{})};
+  const jobs=[];
+  if(on('ig'))jobs.push(['Instagram',{...base,channelId:BUF.ig,metadata:{instagram:{type:fd.igType,shouldShareToFeed:fd.igType==='reel'?on('igFeed'):fd.igType!=='story',...(fd.igComment&&fd.igType!=='story'?{firstComment:fd.igComment}:{})}}}]);
+  if(on('yt'))jobs.push(['YouTube',{...base,channelId:BUF.yt,metadata:{youtube:{title:fd.ytTitle.trim(),categoryId:fd.ytCat,privacy:fd.ytPriv,type:fd.ytType,notifySubscribers:on('ytNotify')}}}]);
+  if(on('tt'))jobs.push(['TikTok',{...base,channelId:BUF.tt,metadata:{tiktok:{isBrandOrganic:on('ttPromo')}}}]);
+  const ok=[],bad=[],ids=[];
+  for(const [n,inp] of jobs){say('Sending to '+n+'…');
+   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({query:'mutation($i:CreatePostInput!){createPost(input:$i){... on PostActionSuccess{post{id}} ... on MutationError{message}}}',variables:{i:inp}})});
+   const j=await r.json().catch(()=>({}));const c=j.data&&j.data.createPost;
+   if(c&&c.post){ok.push(n);ids.push(c.post.id)}else bad.push(n+': '+((c&&c.message)||(j.errors&&j.errors[0]&&j.errors[0].message)||'error '+r.status))}
+  if(ok.length){delete pubFile[id];delete pubD[id];
+   const fields={buf:{to:ok,ids,at},cap:fd.cap};if(!at){fields.status='done';if(ok.includes('TikTok'))fields.tiktok=true;if(ok.includes('YouTube'))fields.shorts=true}
+   change(id,fields)}
+  say(bad.length?(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.join(' · '):'Done ✓');
+ }catch(e){say(String(e.message||e))}
+ btn.disabled=false;
+}
 function details(p){
  const r=p.slot==='REDDIT'?(data.reddit||{})[p.week]:null;
  let h=ideaInput(p)+kv('Notes',esc(p.note||''));
@@ -338,7 +391,7 @@ function postCard(p,today){
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card ${done?'done':''}"><div class="lbl">${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
-<button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${xpost(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
+<button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${xpost(p)}${done?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
 function xpost(p){return `<div style="margin-top:8px">${tick(p.id,'tiktok',p.tiktok,'Also posted to TikTok')}${tick(p.id,'shorts',p.shorts,'Also posted to YouTube Shorts')}<p class="mut" style="margin:0">Facebook shares it by itself (auto-share is on).</p></div>`}
 const tasksOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot==='TASK');
@@ -552,6 +605,10 @@ document.addEventListener('click',async e=>{
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-pub]');if(f){e.preventDefault();publish(f)}});
+document.addEventListener('input',e=>{const f=e.target.closest('form[data-pub]');if(f&&e.target.name){const d=pubD[f.dataset.pub]=pubD[f.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value}});
+document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pubfile]');if(pf){const f=pf.closest('form[data-pub]');if(f&&pf.files[0])pubFile[f.dataset.pub]=pf.files[0]}
+ const pc=e.target.closest('form[data-pub]');if(pc&&e.target.name){const d=pubD[pc.dataset.pub]=pubD[pc.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value}});
 document.addEventListener('change',e=>{
  const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
