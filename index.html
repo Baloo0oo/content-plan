@@ -381,6 +381,7 @@ function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.
  return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){
  if(!cur)pickToday();
+ if(tab==='research'&&res)drawResearch();
  const td=isToday(cur,sel);const ps=postsOf(cur,sel);const [nw,nd]=nextDay(cur,sel);const tm=postsOf(nw,nd).filter(p=>!p.status);
  const toPost=ps.filter(p=>!p.status&&!p.optional).length,toFilm=tm.filter(p=>!isBio(p)&&!p.optional).length;
  $('back').hidden=tab!=='today'||td;
@@ -487,13 +488,26 @@ async function loadResearch(){
  catch(e){if(!res)box.innerHTML='<p class="mut">Could not load the research. Check your connection, then open this tab again.</p>'}
  resBusy=false;
 }
+const resPost=s=>data.posts.find(p=>p.resId===s.id);
+function resCal(s){const p=resPost(s);
+ if(p){const done=p.status==='done';return `<div class="meta" style="margin:10px 0"><span>On the calendar: <b>${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</b></span>${done?'<span class="st ok">Posted</span>':''}</div><button class="btn${done?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':'Posted'}</button>`}
+ return `<div style="display:flex;gap:8px;margin:10px 0"><input class="inp" type="date" data-resdate="${esc(s.id)}" aria-label="Day to post" value="${isoD(new Date())}"><button class="btn btn2" type="button" data-resadd="${esc(s.id)}" style="width:auto;padding:0 16px">Add to calendar</button></div>`}
+async function addResearch(s,date){
+ const x=new Date(date+'T12:00:00');if(isNaN(x))return;const day=(x.getDay()+6)%7;const m=new Date(x);m.setDate(x.getDate()-day);const week=isoD(m);
+ const name=s.name.replace(/^[^-]+-\s*/,'');
+ status('Saving online…');
+ try{await mutate(d=>{if(d.posts.some(p=>p.resId===s.id))return;
+  const open=d.posts.find(p=>p.week===week&&p.day===day&&p.slot==='RESEARCH'&&!p.resId&&!p.status);
+  if(open)Object.assign(open,{resId:s.id,mytopic:name});
+  else d.posts.push({id:'res-'+Date.now().toString(36),week,day,slot:'RESEARCH',order:9,topic:name,mytopic:name,resId:s.id,status:''})},'Research on calendar: '+name);
+  status('Saved online ✓ · '+stamp(),'ok')}catch(e){status('Not saved, check your connection and try again','warn')}}
 function drawResearch(){
  const days=[...new Set(res.map(s=>s.date))];
  $('reslist').innerHTML=days.map(d=>{const L=res.filter(s=>s.date===d);
   return `<h2 style="font-size:18px;margin:18px 0 8px">${esc(longDate(d))} <span class="mut" style="font-weight:400">· ${L.length} ${L.length===1?'topic':'studies'}</span></h2><div class="resgrid">${L.map(s=>{
    const links=s.links.map((u,i)=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${/pubmed/.test(u)&&s.links.length<4?'PubMed':/doi\.org/.test(u)&&s.links.length<4?'Journal page':s.links.length<4?'Full text':'Source '+(i+1)}</a>`:'').filter(Boolean).join(' · ');
    return `<div class="card res"><h3 dir="rtl">${esc(s.title)}</h3><p class="mut" style="margin:0">${esc(s.name)}</p>${s.hook?`<p dir="rtl" style="margin:8px 0 0">${esc(s.hook)}</p>`:''}
-<div class="cps"><button type="button" data-copyres="spoken" data-rid="${esc(s.id)}">Copy script</button><button type="button" data-copyres="caption" data-rid="${esc(s.id)}"${s.caption?'':' disabled'}>Copy caption</button></div>
+${resCal(s)}<div class="cps"><button type="button" data-copyres="spoken" data-rid="${esc(s.id)}">Copy script</button><button type="button" data-copyres="caption" data-rid="${esc(s.id)}"${s.caption?'':' disabled'}>Copy caption</button></div>
 ${det('rs:'+s.id,'Read the script, with the images',`<pre dir="rtl">${esc(s.script)}</pre>`)}${det('rc:'+s.id,'Read the caption',`<pre dir="rtl">${esc(s.caption)}</pre>`)}${det('ri:'+s.id,'About the study',(s.en?`<p>${esc(s.en)}</p>`:'')+`<p>${links}</p><p class="mut">Screenshots: OneDrive › Research Reels › ${esc(s.id.split('/').join(' › '))}</p>`)}</div>`}).join('')}</div>`}).join('')||'<p class="mut">No research yet.</p>';
 }
 async function loadBg(box){
@@ -532,6 +546,7 @@ document.addEventListener('click',async e=>{
  const rd=e.target.closest('button[data-rdel]');if(rd){if(confirm('Delete this Reddit topic?'))saveTopic(d=>{d.topics=(d.topics||[]).filter(x=>x.id!==rd.dataset.rdel)},'Reddit topic deleted');return}
  const sb=e.target.closest('button[data-savebg]');if(sb){const [key,n,ext0]=sb.dataset.savebg.split('|');const ext=ext0||'png';const files=[];for(let i=1;i<=+n;i++){const b=blobs['bg:'+key+'/'+i];if(!b){sb.nextElementSibling.textContent='Wait until all the covers have loaded, then tap again.';return}files.push(new File([b],`${key}-bg-${String(i).padStart(2,'0')}.${ext}`,{type:ext==='png'?'image/png':'image/jpeg'}))}shareOrZip(files,key+'-covers',sb.nextElementSibling);return}
  const cct=e.target.closest('button[data-copycta]');if(cct){copyBtn(cct,(byId(cct.dataset.copycta)||{}).cta);return}
+ const rad=e.target.closest('button[data-resadd]');if(rad){const s=(res||[]).find(x=>x.id===rad.dataset.resadd),i=[...document.querySelectorAll('input[data-resdate]')].find(x=>x.dataset.resdate===rad.dataset.resadd);if(s&&i&&i.value)addResearch(s,i.value);return}
  const crs=e.target.closest('button[data-copyres]');if(crs){const s=(res||[]).find(x=>x.id===crs.dataset.rid);copyBtn(crs,s&&s[crs.dataset.copyres]);return}
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);copyBtn(cwa,w&&w.url);return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
