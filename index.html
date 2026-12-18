@@ -50,6 +50,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .sf .sk b{display:block;font-weight:700}.sf .sk i{display:block;font-style:normal;background:#eee;border-radius:6px;margin-top:3px;padding:2px}.sf .sk i.ok{background:var(--acc);color:var(--accink)}.sf .sk .row{display:flex;gap:4px}.sf .sk .row i{flex:1}
 .sf .sk .cd{display:block;font-size:15px;font-weight:700;margin-top:2px}.sf .sk.lk{color:#2563eb;font-weight:700}.sf .sk.cap{background:#000a;color:#fff}
 .sf .ft{font-weight:600;margin:8px 0 2px;font-size:13px}.sm{font-size:12px;margin:2px 0}.snav{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.snav .nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:20px;margin-left:6px;cursor:pointer}
+.rc>summary{list-style:none;cursor:pointer}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary .sm{display:none}
 .tag{display:inline-block;font:800 11px/1 var(--disp);letter-spacing:.08em;padding:4px 8px;border-radius:6px;margin-inline-end:8px;vertical-align:1px}.tag.post{background:var(--acc);color:var(--accink)}.tag.film{background:var(--ink);color:#0d0d0d}
 .card.done{opacity:.7}
 .lbl{font-size:13px;font-weight:600;color:var(--mute)}
@@ -567,19 +568,20 @@ function renderReddit(){
  const L=data.topics||[];const n=s=>L.filter(t=>(t.status||'New')===s).length;
  $('rlist').innerHTML=(L.length?`<p class="mut" style="margin:14px 0 0">${RST.map(s=>`${s} ${n(s)}`).join(' · ')}</p>`:'<div class="empty">No topics tracked yet. Add one with the form, or from the weekly picks below.</div>')
  +L.map(t=>{const u=safeUrl(t.url),st=t.status||'New';const f=(k,l)=>`<label class="mut">${l}<input class="inp" data-rt="${esc(t.id)}" data-rf="${k}" dir="auto" value="${esc(t[k]||'')}"></label>`;
-  return `<div class="card ${st==='Posted'||st==='Dropped'?'done':''}"><div class="lbl">${t.sub?'r/'+esc(subOf(t.sub))+' · ':''}${esc(st)}</div><div class="big" dir="auto">${esc(t.topic)}</div>
+  return `<div class="card ${st==='Posted'||st==='Dropped'?'done':''}">${rsum('rc:'+t.id,`${t.sub?'r/'+esc(subOf(t.sub))+' · ':''}${esc(st)}`,t.topic)}
 <div class="meta">${t.angle?`<span dir="auto">Angle: <b>${esc(t.angle)}</b></span>`:''}${t.idea?`<span dir="auto">Idea: <b>${esc(t.idea)}</b></span>`:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Open post</a>`:''}</div>
 <select class="inp" data-rt="${esc(t.id)}" data-rf="status" aria-label="Status">${RST.map(s=>`<option${s===st?' selected':''}>${s}</option>`).join('')}</select>
-${det('rt:'+t.id,'Edit',f('sub','Subreddit')+f('url','Post link')+f('topic','Topic')+f('angle','Angle')+f('idea','Content idea')+f('note','Notes')+`<button class="linkbtn" type="button" data-rdel="${esc(t.id)}">Delete this topic</button>`)}</div>`}).join('')
+${det('rt:'+t.id,'Edit',f('sub','Subreddit')+f('url','Post link')+f('topic','Topic')+f('angle','Angle')+f('idea','Content idea')+f('note','Notes')+`<button class="linkbtn" type="button" data-rdel="${esc(t.id)}">Delete this topic</button>`)}</details></div>`}).join('')
  +pulledHtml(L);
 }
+function rsum(k,lbl,title){return `<details class="rc" data-k="${esc(k)}"${openSet.has(k)?' open':''}><summary><div class="lbl">${lbl}</div><div class="big" dir="auto" style="font-size:18px">${esc(title)}</div><span class="mut sm">${openSet.has(k)?'Hide details':'Show details'}</span></summary>`}
 function pulledHtml(L){
  const have=new Set(L.map(t=>t.url)),W=Object.entries(data.reddit||{}).filter(([w,r])=>r&&r.topic&&!have.has(r.url)).sort((a,b)=>b[0]<a[0]?-1:1);
  if(!W.length)return '';
  return `<h2 style="margin:22px 0 4px">Pulled each week</h2><p class="mut" style="margin:0 0 8px">Found by the weekly Reddit check. Add one to your topics to track it.</p>`+W.map(([w,r])=>{const u=safeUrl(r.url);
-  return `<div class="card"><div class="lbl">Week of ${esc(fmt(new Date(w+'T12:00:00')))}${r.sub?' · r/'+esc(subOf(r.sub)):''}${r.comments?' · '+esc(r.comments)+' comments':''}</div><div class="big" dir="auto">${esc(r.topic)}</div>
+  return `<div class="card">${rsum('rp:'+w,`Week of ${esc(fmt(new Date(w+'T12:00:00')))}${r.sub?' · r/'+esc(subOf(r.sub)):''}${r.comments?' · '+esc(r.comments)+' comments':''}`,r.topic)}
 <div class="meta">${r.angle?`<span dir="auto">Angle: <b>${esc(r.angle)}</b></span>`:''}${r.backup?`<span dir="auto">Backup: <b>${esc(r.backup)}</b></span>`:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Open post</a>`:''}</div>
-<button class="btn btn2" type="button" data-rimp="${esc(w)}">Add to my topics</button></div>`}).join('');
+<button class="btn btn2" type="button" data-rimp="${esc(w)}">Add to my topics</button></details></div>`}).join('');
 }
 async function saveTopic(fn,msg){status('Saving online…');try{await mutate(fn,msg);status('Saved online ✓ · '+stamp(),'ok');return true}catch(e){status('Not saved, check your connection and try again','warn');return false}}
 $('rform').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target),t={id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10)};
