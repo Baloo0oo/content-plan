@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-.tabs[hidden],.view[hidden]{display:none}
+[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -386,7 +386,7 @@ function pubBox(p){
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
 <label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB</p>`:''}
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
-<div class="two"><label class="mut">When<select class="inp" name="mode">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut">Day and time${dtField('name="when"',when,'datetime')}</label></div>
+<div class="two"><label class="mut">When<select class="inp" name="mode" onchange="this.form.querySelector('[data-when]').hidden=this.value==='now'">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut" data-when${(d.mode??'at')==='now'?' hidden':''}>Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
 <div class="two"><label class="mut">Type<select class="inp" name="igType">${o('igType',[['reel','Reel'],['story','Story'],['post','Feed post']],'reel')}</select></label><label class="mut">First comment<input class="inp" name="igComment" dir="auto" value="${v('igComment')}"></label></div>
 <label class="mut"><input type="checkbox" name="igFeed"${c('igFeed')}> Show the reel on my grid too</label><p class="mut" style="margin:0">Facebook gets reels by itself (auto-share is on).</p></fieldset>
