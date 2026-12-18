@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-#uppill{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92vw;background:var(--card2);color:var(--ink);border:1px solid var(--acc);border-radius:99px;padding:10px 16px;font-size:14px;z-index:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
+#uppill{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92vw;background:var(--card2);color:var(--ink);border:1px solid var(--acc);border-radius:99px;padding:10px 16px;font-size:14px;z-index:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pst{display:grid;gap:4px;margin:6px 0}.pst-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pst-h span{color:var(--mute);text-align:end}.pbar.ok i{background:var(--good)}.pbar.bad i{background:var(--warn)}.pbar.run i{background:repeating-linear-gradient(45deg,var(--acc) 0 10px,#9fd12e 10px 20px);background-size:28px 28px;animation:pmove 1s linear infinite}@keyframes pmove{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.pbar.run i{animation:none}}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -375,11 +375,15 @@ const BUF={org:'6b193ffe74e84d16a5b0eba3',ig:'6b1d77ef5ead0a865daba269',tt:'6b19
 const pubPref=()=>{try{return JSON.parse(ls.get('pubpref')||'{}')}catch(e){return {}}};
 function pubBox(p){
  if(p.buf){const st=p.buf.st||{},N={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'};
-  const rows=(p.buf.ids||[]).map((id,i)=>{const x=st[id];const n=x?N[x.svc]||x.svc:p.buf.to[i];if(!x)return `<p style="margin:0">${esc(n)}: waiting for Buffer</p>`;
-   if(x.s==='sent')return `<p style="margin:0">${esc(n)}: posted ✓${safeUrl(x.link)?` · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''}</p>`;
-   if(x.s==='error')return `<p style="margin:0;color:var(--warn)">${esc(n)}: failed. ${esc(x.err)} Fix it in Buffer.</p>`;
-   return `<p style="margin:0">${esc(n)}: ${x.s==='sending'?'posting now…':'scheduled'}</p>`}).join('');
-  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. Posted updates by itself once Buffer posts it.</p>${rows}`}
+  const since=p.buf.at||p.buf.sent,mins=since?new Date(since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):null;
+  const rows=(p.buf.ids||[]).map((id,i)=>{const x=st[id],n=x?N[x.svc]||x.svc:p.buf.to[i];
+   const bar=(pct,cls,txt)=>`<div class="pst"><div class="pst-h"><b>${esc(n)}</b><span>${txt}</span></div><div class="pbar ${cls}"><i style="width:${pct}%"></i></div></div>`;
+   if(x&&x.s==='sent')return bar(100,'ok',`Posted ✓${safeUrl(x.link)?` · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''}`);
+   if(x&&x.s==='error')return bar(100,'bad','Failed: '+esc(x.err)+' Fix it in Buffer.');
+   if(p.buf.at&&new Date(p.buf.at)>Date.now())return bar(15,'','Waiting for its time');
+   if(!x||x.s!=='sending')return bar(30,'run','Sent to Buffer…');
+   return bar(66,'run','Publishing…'+(mins?' since '+mins:''))}).join('');
+  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}`}
  const d={...pubPref(),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
@@ -436,7 +440,7 @@ async function publish(form){
    const j=await r.json().catch(()=>({}));const c=j.data&&j.data.createPost;
    if(c&&c.post){ok.push(n);ids.push(c.post.id)}else bad.push(n+': '+((c&&c.message)||(j.errors&&j.errors[0]&&j.errors[0].message)||'error '+r.status))}
   if(ok.length){delete pubFile[id];delete pubD[id];
-   change(id,{buf:{to:ok,ids,at},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
+   change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString()},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
   st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
  }catch(e){st.pct=null;say('⚠ '+String(e.message||e))}
  st.busy=false;pubUI(id);
@@ -454,7 +458,9 @@ async function bufSync(){
    if(JSON.stringify(nb)!==JSON.stringify(p.buf)||Object.keys(f).some(k=>p[k]!==f[k]))change(p.id,{...f,buf:nb})}
  }catch(e){}
  syncing=false}
-setInterval(()=>{if(document.visibilityState==='visible')bufSync()},120000);
+let bufTick=0;setInterval(()=>{if(document.visibilityState!=='visible')return;bufTick++;
+ const hot=data&&data.posts.some(p=>p.buf&&!p.buf.synced&&(!p.buf.at||new Date(p.buf.at)<Date.now()));
+ if(hot||bufTick%6===0)bufSync()},20000);
 function details(p){
  const r=p.slot==='REDDIT'?(data.reddit||{})[p.week]:null;
  let h=ideaInput(p)+kv('Notes',esc(p.note||''));
