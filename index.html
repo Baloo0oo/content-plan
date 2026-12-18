@@ -294,12 +294,12 @@ const midnight=()=>{const x=new Date();x.setHours(0,0,0,0);return x};
 const isPast=(w,d)=>dayDate(w,d)<midnight();
 const START=new Date('2026-12-18T00:00:00'),preStart=p=>dayDate(p.week,p.day)<START;
 const nextDay=(w,d)=>d<6?[w,d+1]:[wkOf(dayDate(w,7)),0];
-const suf=p=>p.id.slice(p.week.length+1);
+const suf=p=>(p.id.match(/^\d{4}-\d{2}-\d{2}-(.+)$/)||[])[1]||'';   // ids made in the app (res-…) have no date part
 const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
 const byId=id=>data.posts.find(p=>p.id===id);
 const titleOf=p=>isBio(p)?(p.mine?(p.mytopic||'My own idea'):p.topic):(p.mytopic||p.topic);
-const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron physics','b2':'Who wins?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
+const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
 const isBio=p=>p.slot==='BIOMECH';
 // where it's filmed, how long it takes, how
@@ -515,7 +515,7 @@ const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. �
 const SETUP=[
  ['wa','Pre-filled WhatsApp links','One per channel: people who message first start with their goal already written (copy below)'],
  ['bio','Bio','«بقولك ليه، مش بس إزاي · بيوميكانيكس · أونلاين كوتشينج ⬇️» + your link'],
- ['pins','Pin 3 posts','Your best Iron physics reel, your best Real result, a Form check'],
+ ['pins','Pin 3 posts','Your best Iron Mechanics reel, your best Real result, a Form check'],
  ['highlights','Highlights','كوتشينج · نتايج · فورم تشيك · أسئلتكم (covers below)'],
  ['dm','DM keyword «كوتش»','When someone comments «كوتش», reply once with this text (saved reply). Copy below'],
  ['youtube','YouTube channel for Shorts','Same handle; upload every reel that beats your average'],
@@ -609,7 +609,7 @@ async function addResearch(s,date){
  try{await mutate(d=>{if(d.posts.some(p=>p.resId===s.id))return;
   const open=d.posts.find(p=>p.week===week&&p.day===day&&p.slot==='RESEARCH'&&!p.resId&&!p.status);
   if(open)Object.assign(open,{resId:s.id,mytopic:name});
-  else d.posts.push({id:'res-'+Date.now().toString(36),week,day,slot:'RESEARCH',order:9,topic:name,mytopic:name,resId:s.id,status:''})},'Research on calendar: '+name);
+  else d.posts.push({id:'res-'+Date.now().toString(36),week,day,slot:'RESEARCH',order:9,time:'9 PM',topic:name,mytopic:name,resId:s.id,status:''})},'Research on calendar: '+name);
   status('Saved online ✓ · '+stamp(),'ok')}catch(e){status('Not saved, check your connection and try again','warn')}}
 function drawResearch(){
  const days=[...new Set(res.map(s=>s.date))];
