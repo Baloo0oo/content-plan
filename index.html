@@ -328,6 +328,9 @@ function bgBlock(bg,label){if(!bg||!bg.n)return '';return `<div><p class="k">${e
 function ideasBlock(onscreen,ideas){const cards=(onscreen||'').split(' | ').filter(s=>s.trim());if(!ideas||!ideas.length||!cards.length)return '';
  return `<div><p class="k">Backgrounds: what to search for</p><ol style="margin:4px 0 0;padding-inline-start:20px">${cards.map((c,i)=>`<li style="margin:4px 0"><span dir="rtl">${esc(c)}</span><br><span class="mut">search: “${esc(ideas[i%ideas.length])}”</span></li>`).join('')}</ol></div>`}
 function scriptBits(p){let h='';
+ if(p.resId){const r=(res||[]).find(x=>x.id===p.resId);
+  if(!res){loadResearch();h+='<p class="mut">Loading the script…</p>'}
+  else if(r)h+=`<div class="cps"><button type="button" data-copyres="spoken" data-rid="${esc(r.id)}">Copy script</button><button type="button" data-copyres="caption" data-rid="${esc(r.id)}"${r.caption?'':' disabled'}>Copy caption</button></div>${det('prs:'+r.id,'Read the script, with the images',`<pre dir="rtl">${esc(r.script)}</pre>`)}${det('prc:'+r.id,'Read the caption',`<pre dir="rtl">${esc(r.caption)}</pre>`)}${det('pri:'+r.id,'About the study',(r.en?`<p>${esc(r.en)}</p>`:'')+`<p>${r.links.map(u=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">Source</a>`:'').filter(Boolean).join(' · ')}</p>`)}`;}
  if(p.script)h+=`<div><p class="k">${p.slot==='LIFE'?'Talking points':'Script'}</p><pre dir="rtl">${esc(p.script)}</pre></div>`;
  if(p.onscreen)h+=`<div><p class="k">On screen (one card per line)</p><pre dir="rtl">${esc(p.onscreen.split(' | ').join('\n'))}</pre></div>`;
  if(p.shows)h+=kv('What the video shows',esc(p.shows));
@@ -594,7 +597,7 @@ const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'s
 async function loadResearch(){
  if(resBusy)return;resBusy=true;const box=$('reslist');if(!res)box.innerHTML='<p class="mut">Loading research…</p>';
  try{const r=await fetch(API+'research.json',{headers:headers({'Accept':'application/vnd.github.raw+json'}),cache:'no-store'});if(!r.ok)throw 0;
-  const n=await r.json();if(JSON.stringify(n)!==JSON.stringify(res)){res=n;drawResearch()}}
+  const n=await r.json();if(JSON.stringify(n)!==JSON.stringify(res)){res=n;if(tab==='research')drawResearch();else render()}}
  catch(e){if(!res)box.innerHTML='<p class="mut">Could not load the research. Check your connection, then open this tab again.</p>'}
  resBusy=false;
 }
