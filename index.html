@@ -418,7 +418,7 @@ function details(p){
  return h}
 function postCard(p,today){
  const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
- const lbl=done?'Posted ✓':skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':' (schedule it)'}`;
+ const lbl=done?'Posted ✓':skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':(p.buf?' · scheduled ✓':'')}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card post ${done?'done':''}"><div class="lbl"><span class="tag post">POST</span>${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${isBio(p)&&!done?mineBox(p):''}${done||p.mine?'':guideBlock(p)}${!done&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
