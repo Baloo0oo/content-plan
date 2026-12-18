@@ -340,7 +340,7 @@ function postCard(p,today){
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
 <button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${xpost(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
-function xpost(p){return `<div style="margin-top:8px">${tick(p.id,'tiktok',p.tiktok,'Also posted to TikTok')}${tick(p.id,'shorts',p.shorts,'Also posted to YouTube Shorts')}<p class="mut" style="margin:0">Facebook shares it by itself once auto-share is on.</p></div>`}
+function xpost(p){return `<div style="margin-top:8px">${tick(p.id,'tiktok',p.tiktok,'Also posted to TikTok')}${tick(p.id,'shorts',p.shorts,'Also posted to YouTube Shorts')}<p class="mut" style="margin:0">Facebook shares it by itself (auto-share is on).</p></div>`}
 const tasksOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot==='TASK');
 function prevDay(w,d){return d>0?[w,d-1]:[wkOf(dayDate(w,-1)),6]}
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
