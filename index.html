@@ -40,7 +40,8 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .tabs button[aria-selected=true]{color:var(--acc)}
 .card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
 .card.warn{border:1px solid #5a2a25}
-#day>.card:first-child{border:1.5px solid var(--acc)}
+#day>.card.post{border:1.5px solid var(--acc)}#day>.card.film{border:1.5px dashed #6a6a70}
+.tag{display:inline-block;font:800 11px/1 var(--disp);letter-spacing:.08em;padding:4px 8px;border-radius:6px;margin-inline-end:8px;vertical-align:1px}.tag.post{background:var(--acc);color:var(--accink)}.tag.film{background:var(--ink);color:#0d0d0d}
 .card.done{opacity:.7}
 .lbl{font-size:13px;font-weight:600;color:var(--mute)}
 .card.warn .lbl{color:var(--warn)}
@@ -408,7 +409,7 @@ function postCard(p,today){
  const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
  const lbl=done?'Posted ✓':skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':' (schedule it)'}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
- return `<div class="card ${done?'done':''}"><div class="lbl">${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
+ return `<div class="card post ${done?'done':''}"><div class="lbl"><span class="tag post">POST</span>${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
 <button class="btn${done||skip?' btn2':''}" type="button" data-postopen="${esc(p.id)}" aria-expanded="${postOpen.has(p.id)}">${done||p.tiktok||p.shorts?'Posted ✓ · '+wherePosted(p):skip?'Posted after all':'Posted'}</button>${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
@@ -438,10 +439,10 @@ function missedCard(p){return `<div class="card warn"><div class="lbl">Not poste
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="back" type="button" data-post="${esc(p.id)}">I did post it</button></div>`}
 function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`;
- if(isBio(p))return `<div class="card"><div class="lbl">${esc(DL[p.day])} morning · edit (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
- return `<div class="card"><div class="lbl">Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
+ if(isBio(p))return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>${esc(DL[p.day])} morning · edit (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
+ return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
 function gymCard(w){const L=data.posts.filter(p=>p.week===w&&isBio(p)).sort((a,b)=>a.day-b.day);if(!L.length)return '';
- return `<div class="card"><div class="lbl">At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
+ return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
 function storyLine(s){const fr=s.frames||[];const done=s.status==='done';
  const one=(f,i)=>{if(typeof f==='string')return `<div class="fi"><span class="ft">${i+1}. ${esc(f)}</span></div>`;
   return `<div class="fi"><span class="ft" dir="auto">${i+1}. ${esc(f.title||'Frame')}</span>${f.do?`<p class="mut" style="margin:2px 0">${esc(f.do)}</p>`:''}${f.text?`<pre dir="rtl">${esc(f.text)}</pre><button class="copy" type="button" data-copyt="${esc(s.id)}|${i}">Copy text</button>`:''}${f.sticker?`<p class="mut" style="margin:2px 0">Sticker: ${esc(f.sticker)}</p>`:''}${f.music?`<p class="mut" style="margin:2px 0">Music: ${esc(f.music)}</p>`:''}${f.tip?`<p class="mut" style="margin:2px 0">Tip: ${esc(f.tip)}</p>`:''}</div>`};
