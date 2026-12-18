@@ -41,6 +41,15 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
 .card.warn{border:1px solid #5a2a25}
 #day>.card.post{border:1.5px solid var(--acc)}#day>.card.film{border:1.5px dashed #6a6a70}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 8px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.sf{flex:0 0 160px;scroll-snap-align:start}.sf .ph{position:relative;height:284px;border-radius:14px;overflow:hidden;background:#2b2d31;border:1px solid var(--line)}
+.sf .bars{position:absolute;top:6px;left:6px;right:6px;display:flex;gap:3px}.sf .bars i{flex:1;height:2px;background:#ffffff55;border-radius:2px}.sf .bars i.on{background:#fff}
+.sf .shot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9a9aa2;font-size:11px;line-height:1.35;text-align:center;padding:0 12px}.sf .ic{font-size:22px}
+.sf .lab{position:absolute;top:44px;left:8px;right:8px;text-align:center}.sf .lab{font:600 13px/1.3 Cairo,sans-serif;color:#111;background:#fff;border-radius:6px;padding:3px 6px;width:max-content;max-width:calc(100% - 16px);margin:auto}
+.sf .sk{position:absolute;left:12px;right:12px;bottom:18px;background:#fff;color:#111;border-radius:10px;padding:6px;font:400 11px/1.35 Cairo,sans-serif;direction:rtl;text-align:center}
+.sf .sk b{display:block;font-weight:700}.sf .sk i{display:block;font-style:normal;background:#eee;border-radius:6px;margin-top:3px;padding:2px}.sf .sk i.ok{background:var(--acc);color:var(--accink)}.sf .sk .row{display:flex;gap:4px}.sf .sk .row i{flex:1}
+.sf .sk .cd{display:block;font-size:15px;font-weight:700;margin-top:2px}.sf .sk.lk{color:#2563eb;font-weight:700}.sf .sk.cap{background:#000a;color:#fff}
+.sf .ft{font-weight:600;margin:8px 0 2px;font-size:13px}.sm{font-size:12px;margin:2px 0}.snav{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.snav .nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:20px;margin-left:6px;cursor:pointer}
 .tag{display:inline-block;font:800 11px/1 var(--disp);letter-spacing:.08em;padding:4px 8px;border-radius:6px;margin-inline-end:8px;vertical-align:1px}.tag.post{background:var(--acc);color:var(--accink)}.tag.film{background:var(--ink);color:#0d0d0d}
 .card.done{opacity:.7}
 .lbl{font-size:13px;font-weight:600;color:var(--mute)}
@@ -208,8 +217,8 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <script>
 {
 const AUTH='https://ba10-planner.ba10coach.workers.dev',API=AUTH+'/gh/repos/Baloo0oo/content-plan-data/contents/',GCLIENT='927834481585-pare5efn61u9d4r5mf6ejmhp8h0oi26t.apps.googleusercontent.com';
-const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const DL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const D=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+const DL=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
 const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Owner',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
 const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · scripted',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · green screen over the study screenshots',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -225,7 +234,7 @@ const openSet=new Set(),imgs={},blobs={};
 const savePending=()=>ls.set('pending',JSON.stringify(pending));
 const dayDate=(wk,d)=>{const x=new Date(wk+'T12:00:00');x.setDate(x.getDate()+d);return x};
 const fmt=x=>x.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-const todayIdx=()=>(new Date().getDay()+6)%7;
+const todayIdx=()=>(new Date().getDay()+1)%7;
 function status(t,c){const s=$('status');s.textContent=t;s.className=c||''}
 function headers(extra){return Object.assign({'Authorization':'Bearer '+key,'Accept':'application/vnd.github+json'},extra||{})}
 async function fetchData(){
@@ -276,7 +285,7 @@ function change(id,fields){
 }
 function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='BA10 Content Planner';status('Signed out','warn');gsi()}}
 function weeks(){return [...new Set(data.posts.map(p=>p.week))].sort()}
-const wkOf=x=>{const m=new Date(x);m.setDate(m.getDate()-((m.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0')};
+const wkOf=x=>{const m=new Date(x);m.setDate(m.getDate()-((m.getDay()+1)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0')};
 function pickToday(){cur=wkOf(new Date());sel=todayIdx()}
 const isToday=(w,d)=>dayDate(w,d).toDateString()===new Date().toDateString();
 const midnight=()=>{const x=new Date();x.setHours(0,0,0,0);return x};
@@ -443,10 +452,26 @@ function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${f
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
 function gymCard(w){const L=data.posts.filter(p=>p.week===w&&isBio(p)).sort((a,b)=>a.day-b.day);if(!L.length)return '';
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
-function storyLine(s){const fr=s.frames||[];const done=s.status==='done';
- const one=(f,i)=>{if(typeof f==='string')return `<div class="fi"><span class="ft">${i+1}. ${esc(f)}</span></div>`;
-  return `<div class="fi"><span class="ft" dir="auto">${i+1}. ${esc(f.title||'Frame')}</span>${f.do?`<p class="mut" style="margin:2px 0">${esc(f.do)}</p>`:''}${f.text?`<pre dir="rtl">${esc(f.text)}</pre><button class="copy" type="button" data-copyt="${esc(s.id)}|${i}">Copy text</button>`:''}${f.sticker?`<p class="mut" style="margin:2px 0">Sticker: ${esc(f.sticker)}</p>`:''}${f.music?`<p class="mut" style="margin:2px 0">Music: ${esc(f.music)}</p>`:''}${f.tip?`<p class="mut" style="margin:2px 0">Tip: ${esc(f.tip)}</p>`:''}</div>`};
- return `<div class="line"><div class="fr"><button type="button" class="box" role="checkbox" data-story="${esc(s.id)}" aria-checked="${done}" aria-label="Stories done">✓</button>${det('s:'+s.id,`Stories · ${fr.length} frames${done?' · done':''}`,fr.map(one).join(''))}</div></div>`}
+function stk(s){if(!s)return '';const q=[...s.matchAll(/«([^»]*)»/g)].map(m=>m[1]);const ty=s.split(' ')[0].toLowerCase();
+ if(ty==='quiz'){const o=(s.match(/options: ([^·]*)/)||[,''])[1].split('/').map(x=>x.trim()).filter(Boolean),ok=(s.match(/correct: «([^»]*)»/)||[,''])[1];
+  return `<div class="sk"><b>${esc(q[0]||'')}</b>${o.map(x=>`<i class="${x===ok?'ok':''}">${esc(x)}</i>`).join('')}</div>`}
+ if(ty==='poll')return `<div class="sk"><b>${esc(q[0]||'')}</b><span class="row">${q.slice(1).map(x=>`<i>${esc(x)}</i>`).join('')}</span></div>`;
+ if(ty==='countdown')return `<div class="sk"><b>${esc(q[0]||'')}</b><span class="cd" dir="ltr">2:00 PM</span></div>`;
+ if(ty==='link')return `<div class="sk lk">🔗 ${esc(q[0]||'Link')}</div>`;
+ if(ty==='questions')return `<div class="sk"><b>اسألني</b><i>${esc(q[0]||'')}</i></div>`;
+ if(ty==='emoji')return `<div class="sk"><b>${esc(q[0]||'')}</b><i>💪 ━━━━━</i></div>`;
+ return `<div class="sk cap">captions…</div>`}
+function shotIcon(d){d=(d||'').toLowerCase();return /^share|share the reel/.test(d)?'▶️':/selfie/.test(d)?'🤳':/food|plate|table|breakfast|ate on|recipe/.test(d)?'🍽️':/screen recording/.test(d)?'📱':/clip|set|video/.test(d)?'🏋️':'📷'}
+function storyLine(s){const fr=s.frames||[];const done=s.status==='done';const fd=s.framesDone||[];
+ const one=(f,i)=>{if(typeof f==='string')f={title:f};const n=fr.length;
+  return `<div class="sf"><div class="ph"><div class="bars">${fr.map((_,j)=>`<i${j<=i?' class="on"':''}></i>`).join('')}</div>
+   <div class="shot"><span class="ic">${shotIcon(f.do)}</span>${esc((f.do||'').slice(0,80))}${(f.do||'').length>80?'…':''}</div>
+   ${f.text?`<div class="lab" dir="rtl">${esc(f.text.split('\n')[0])}</div>`:''}${stk(f.sticker)}</div>
+   <p class="ft" dir="auto">${i+1}. ${esc(f.title||'Frame')}</p>${f.do?`<p class="mut sm">${esc(f.do)}</p>`:''}
+   ${f.text?`<button class="copy" type="button" data-copyt="${esc(s.id)}|${i}">Copy text</button>`:''}${f.music?`<p class="mut sm">Music: ${esc(f.music)}</p>`:''}${f.tip?`<p class="mut sm">Tip: ${esc(f.tip)}</p>`:''}
+   <label class="mut sm" style="display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer"><button type="button" class="box" role="checkbox" data-fdone="${esc(s.id)}|${i}" aria-checked="${fd.includes(i)}" aria-label="Frame ${i+1} posted">✓</button>Posted</label></div>`};
+ const strip=`<div class="snav"><span class="mut sm" data-scnt="${esc(s.id)}">${fr.length} frames · swipe</span><span><button class="nav" type="button" data-sgo="${esc(s.id)}|-1" aria-label="Previous frames">‹</button><button class="nav" type="button" data-sgo="${esc(s.id)}|1" aria-label="Next frames">›</button></span></div><div class="strip" data-strip="${esc(s.id)}">${fr.map(one).join('')}</div>`;
+ return `<div class="line"><div class="fr"><button type="button" class="box" role="checkbox" data-story="${esc(s.id)}" aria-checked="${done}" aria-label="Stories done">✓</button>${det('s:'+s.id,`Stories · ${fr.length} frames${done?' · done':fd.length?` · ${fd.length}/${fr.length} posted`:''}`,strip)}</div></div>`}
 function chip(p){if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(preStart(p))return '';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
 function weekList(w){
  return `<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
@@ -466,10 +491,12 @@ function render(){
  let h='';
  h+=ps.map(p=>postCard(p,td)).join('')+jobsCard(cur,sel);
  if(td){const m=missedList();h+=m.slice(0,3).map(missedCard).join('')+(m.length>3?`<p class="mut">${m.length-3} more not ticked: see the Week tab.</p>`:'')}
- if(sel===1)h+=gymCard(cur);
+ if(sel===3)h+=gymCard(cur);
  h+=tm.map(filmCard).join('');
  const s=storyOf(cur,sel);if(s)h+=storyLine(s);
+ const sk={};document.querySelectorAll('[data-strip]').forEach(x=>sk[x.dataset.strip]=x.scrollLeft);
  $('day').innerHTML=h||'<div class="empty">Nothing planned for this day.</div>';
+ document.querySelectorAll('[data-strip]').forEach(x=>{if(sk[x.dataset.strip]){x.style.scrollBehavior='auto';x.scrollLeft=sk[x.dataset.strip];x.style.scrollBehavior=''}});
  const ws=weeks(),wi=ws.indexOf(cur);$('prevwk').disabled=wi<=0;$('nextwk').disabled=wi<0||wi>=ws.length-1;
  $('wklabel').textContent=`Week of ${fmt(dayDate(cur,0))}`;$('sidelabel').textContent=`Week of ${fmt(dayDate(cur,0))}`;
  $('week').innerHTML=weekList(cur);$('sideweek').innerHTML=$('week').innerHTML;
@@ -568,7 +595,7 @@ function resCal(s){const p=resPost(s);
  if(p){const done=p.status==='done';return `<div class="meta" style="margin:10px 0"><span>On the calendar: <b>${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</b></span>${done?'<span class="st ok">Posted</span>':''}</div><button class="btn${done?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':'Posted'}</button>`}
  return `<div style="display:flex;gap:8px;margin:10px 0"><input class="inp" type="date" data-resdate="${esc(s.id)}" aria-label="Day to post" value="${isoD(new Date())}"><button class="btn btn2" type="button" data-resadd="${esc(s.id)}" style="width:auto;padding:0 16px">Add to calendar</button></div>`}
 async function addResearch(s,date){
- const x=new Date(date+'T12:00:00');if(isNaN(x))return;const day=(x.getDay()+6)%7;const m=new Date(x);m.setDate(x.getDate()-day);const week=isoD(m);
+ const x=new Date(date+'T12:00:00');if(isNaN(x))return;const day=(x.getDay()+1)%7;const m=new Date(x);m.setDate(x.getDate()-day);const week=isoD(m);
  const name=s.name.replace(/^[^-]+-\s*/,'');
  status('Saving online…');
  try{await mutate(d=>{if(d.posts.some(p=>p.resId===s.id))return;
@@ -613,6 +640,8 @@ document.addEventListener('click',async e=>{
  const po=e.target.closest('button[data-post]');if(po){const p=byId(po.dataset.post);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const sk=e.target.closest('button[data-skip]');if(sk){change(sk.dataset.skip,{status:'missed'});return}
  const tw=e.target.closest('button[data-tomorrow]');if(tw){const [w,d]=nextDay(wkOf(new Date()),todayIdx());change(tw.dataset.tomorrow,{week:w,day:d,status:'',time:'2 PM'});return}
+ const sg=e.target.closest('button[data-sgo]');if(sg){const [sid,dir]=sg.dataset.sgo.split('|');const el=document.querySelector(`[data-strip="${CSS.escape(sid)}"]`);if(el)el.scrollBy({left:+dir*172,behavior:'smooth'});return}
+ const fdn=e.target.closest('button[data-fdone]');if(fdn){const [sid,i]=fdn.dataset.fdone.split('|');const p=byId(sid);if(p){const L=new Set(p.framesDone||[]);L.has(+i)?L.delete(+i):L.add(+i);const arr=[...L].sort((a,b)=>a-b);change(p.id,{framesDone:arr,...(arr.length===(p.frames||[]).length?{status:'done'}:{})})}return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
  const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,f==='ig'?{status:p.status==='done'?'':'done'}:{[f]:!p[f]});return}
