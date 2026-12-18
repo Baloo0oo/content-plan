@@ -195,6 +195,7 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <div id="rlist"></div></div></section>
 
 <section class="view" id="v-stats" hidden><div class="grid2">
+<div class="card"><h3>Notifications</h3><div id="notif"></div></div>
 <div><div class="goal" id="goal"></div>
 <div class="card"><h3>Funnel, last 7 days</h3><div id="funnel"></div></div>
 <div class="card"><h3>What to make more of</h3><div id="types"></div></div></div>
@@ -557,7 +558,28 @@ const SETUP=[
  ['covers','Series covers','One cover style per series name so the grid shows the series'],
 ];
 function renderSetup(){const s=data.setup||{};$('setuplist').innerHTML=SETUP.map(([k,l,h])=>`<div class="fi"><div style="display:flex;gap:12px;align-items:flex-start"><button type="button" class="box" role="checkbox" data-setup="${k}" aria-checked="${!!s[k]}" aria-label="${esc(l)}">✓</button><span class="ft">${esc(l)}<br><span class="mut" dir="auto" style="font-weight:400">${esc(h)}</span></span></div>${k==='highlights'&&data.highlightCovers?det('hl','Highlight covers',bgBlock(data.highlightCovers,'Covers')):''}${k==='wa'?det('walinks','Copy a link',(data.waLinks||[]).map(w=>`<div><p class="k">${esc(w.label)}</p><pre dir="rtl">${esc(w.text)}</pre><button class="copy" type="button" data-copywa="${esc(w.key)}">Copy link</button></div>`).join('')):''}${k==='dm'?det('dmtext','The DM reply text',`<pre dir="rtl">${esc(DMTEXT)}</pre><button class="copy" type="button" data-copydm="1">Copy</button>`):''}</div>`).join('')}
-function renderStats(){renderSetup();
+
+// push notifications: this device subscribes; the PC (notify.py) sends, e.g. when the viral check adds ideas
+const VAPID='BJ1svgtP-fct3rJByu8NWnxcbH4k-QevT6JHvRxWh_W0-4KYsBTbedbSQ2fx3JlSnkIfqaGVybvSdW8s97ODiAA';
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const devName=()=>/iphone|ipad/i.test(navigator.userAgent)?'iPhone':/android/i.test(navigator.userAgent)?'Android phone':'Computer';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function notifState(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return 'unsupported';
+ const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+ if(sub&&(data.pushSubs||[]).some(x=>x.endpoint===sub.endpoint))return 'on';return Notification.permission==='denied'?'denied':'off'}
+async function drawNotif(){const el=$('notif');if(!el)return;let st='unsupported';try{st=await notifState()}catch(e){}
+ const ios=/iphone|ipad/i.test(navigator.userAgent),n=(data.pushSubs||[]).length;
+ el.innerHTML=st==='on'?`<p style="margin:0 0 10px">On for this ${devName().toLowerCase()} ✓ You get a notification when the viral check adds new ideas.</p><div class="row2"><button class="btn btn2" type="button" data-notif="test">Show a test</button><button class="btn btn2" type="button" data-notif="off">Turn off</button></div>`
+ :st==='denied'?'<p class="mut" style="margin:0">Notifications are blocked for this site on this device. Allow them in the browser\'s site settings, then open this tab again.</p>'
+ :st==='unsupported'?(ios?'<p class="mut" style="margin:0">On iPhone: tap Share › <b>Add to Home Screen</b>, open the planner from the home screen icon, then come back here to turn notifications on.</p>':'<p class="mut" style="margin:0">This browser can\'t show notifications. Try Chrome.</p>')
+ :`<p class="mut" style="margin:0 0 10px">Get a notification on this device when the viral check adds new ideas to your calendar. Turn it on once on each device (PC and phone).</p><button class="btn" type="button" data-notif="on">Turn on for this device</button>`;
+ if(n)el.innerHTML+=`<p class="mut" style="margin:10px 0 0">Devices with notifications on: ${n}</p>`}
+async function notifOn(){const reg=await navigator.serviceWorker.ready;if(await Notification.requestPermission()!=='granted'){drawNotif();return}
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),j=sub.toJSON(),dev=devName();status('Saving online…');
+ await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint);d.pushSubs.push({endpoint:j.endpoint,keys:j.keys,device:dev,added:new Date().toISOString().slice(0,10)})},'Notifications on: '+dev);
+ status('Saved online ✓ · '+stamp(),'ok');drawNotif()}
+async function notifOff(){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){const e=sub.endpoint;await sub.unsubscribe();await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==e)},'Notifications off')}drawNotif()}
+function renderStats(){renderSetup();drawNotif();
  const n=v=>parseInt(String(v||'').replace(/\D/g,''))||0,pc=(a,b)=>b?Math.round((a-b)/b*100):null;
  const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK');
  const top=all.filter(p=>p.status==='done'||p.ig).map(p=>({p,sc:p.ig?n(p.ig.saves)+n(p.ig.shares):n(p.saves)+n(p.shares)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,5);
@@ -702,6 +724,7 @@ document.addEventListener('click',async e=>{
  const mw=e.target.closest('button[data-mvwk]');if(mw){const [id,o]=mw.dataset.mvwk.split('|');mvOff[id]=+o;render();return}
  const al=e.target.closest('button[data-alt]');if(al){const [id,dir]=al.dataset.alt.split('|'),p=byId(id),n=ideasN(p);if(p&&n>1){const k=((p.pick||0)+ +dir+n)%n,it=p.ideas[k];change(id,{pick:k,topic:it.topic,viral:it.viral||''})}return}
  const ao=e.target.closest('button[data-altok]');if(ao){const p=byId(ao.dataset.altok);if(p)change(p.id,{ideaOk:!p.ideaOk});return}
+ const nb=e.target.closest('button[data-notif]');if(nb){const a=nb.dataset.notif;nb.disabled=true;(a==='on'?notifOn():a==='off'?notifOff():navigator.serviceWorker.ready.then(r=>r.showNotification('BA10 Content Planner',{body:'Test: notifications work on this device.',icon:'icon-192.png'}))).catch(()=>status('Could not change notifications, try again','warn')).finally(()=>{nb.disabled=false});return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
