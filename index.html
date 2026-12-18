@@ -382,7 +382,7 @@ function pubBox(p){
    if(x&&x.s==='error')return bar(100,'bad','Failed: '+esc(x.err)+' Fix it in Buffer.');
    if(p.buf.at&&new Date(p.buf.at)>Date.now())return bar(15,'','Waiting for its time');
    if(!x||x.s!=='sending')return bar(30,'run','Sent to Buffer…');
-   return bar(66,'run','Publishing…'+(mins?' since '+mins:''))}).join('');
+   return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">It's posted ✓</button>`)}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}`}
  const d={...pubPref(),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
@@ -452,7 +452,7 @@ async function bufSync(){
   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:'query{'+ids.map((id,i)=>`p${i}:post(input:{id:"${id}"}){id status channelService externalLink error{message}}`).join(' ')+'}'})});
   const j=await r.json(),got={};Object.values(j.data||{}).forEach(x=>{if(x)got[x.id]=x});
   for(const p of L){const st={...(p.buf.st||{})},f={};
-   for(const id of p.buf.ids){const x=got[id];if(!x)continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||'',err:(x.error&&x.error.message)||''};
+   for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||'',err:(x.error&&x.error.message)||''};
     if(x.status==='sent'){if(x.channelService==='instagram')f.status='done';if(x.channelService==='tiktok')f.tiktok=true;if(x.channelService==='youtube')f.shorts=true}}
    const fin=p.buf.ids.every(id=>st[id]&&(st[id].s==='sent'||st[id].s==='error'));const nb={...p.buf,st,...(fin?{synced:true}:{})};
    if(JSON.stringify(nb)!==JSON.stringify(p.buf)||Object.keys(f).some(k=>p[k]!==f[k]))change(p.id,{...f,buf:nb})}
@@ -796,6 +796,7 @@ document.addEventListener('click',async e=>{
  const fdn=e.target.closest('button[data-fdone]');if(fdn){const [sid,i]=fdn.dataset.fdone.split('|');const p=byId(sid);if(p){const L=new Set(p.framesDone||[]);L.has(+i)?L.delete(+i):L.add(+i);const arr=[...L].sort((a,b)=>a-b);change(p.id,{framesDone:arr,...(arr.length===(p.frames||[]).length?{status:'done'}:{})})}return}
  const fa=e.target.closest('button[data-fall]');if(fa){const [sid,l]=fa.dataset.fall.split('|'),I=l.split(',').map(Number),p=byId(sid);if(p){const L=new Set(p.framesDone||[]),on=I.every(i=>L.has(i));I.forEach(i=>on?L.delete(i):L.add(i));const arr=[...L].sort((a,b)=>a-b);const S=new Set(p.framesSkip||[]);change(p.id,{framesDone:arr,status:(p.frames||[]).every((_,i)=>L.has(i)||S.has(i))?(arr.length?'done':'missed'):''})}return}
  const fsk=e.target.closest('button[data-fskip]');if(fsk){const [sid,l]=fsk.dataset.fskip.split('|'),I=l.split(',').map(Number),p=byId(sid);if(p){const S=new Set(p.framesSkip||[]),on=I.every(i=>S.has(i));I.forEach(i=>on?S.delete(i):S.add(i));const arr=[...S].sort((a,b)=>a-b),D=new Set(p.framesDone||[]),n=(p.frames||[]).length,fin=[...Array(n).keys()].every(i=>D.has(i)||S.has(i));change(p.id,{framesSkip:arr,status:fin?(D.size?'done':'missed'):(p.status==='missed'?'':p.status==='done'&&!fin?'':p.status)})}return}
+ const bok=e.target.closest('button[data-bufok]');if(bok){const [pid,bid,svc]=bok.dataset.bufok.split('|'),p=byId(pid);if(p&&p.buf){const st={...(p.buf.st||{}),[bid]:{...((p.buf.st||{})[bid]||{}),s:'sent',svc,manual:true}},fin=p.buf.ids.every(i=>st[i]&&(st[i].s==='sent'||st[i].s==='error')),f=svc==='tiktok'?{tiktok:true}:svc==='youtube'?{shorts:true}:svc==='instagram'?{status:'done'}:{};change(pid,{...f,buf:{...p.buf,st,...(fin?{synced:true}:{})}})}return}
  const ssk=e.target.closest('button[data-sskip]');if(ssk){const p=byId(ssk.dataset.sskip);if(p)change(p.id,{status:p.status==='missed'?'':'missed'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
