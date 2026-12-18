@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Posting Plan">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://accounts.google.com/gsi/client" async></script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Today first: what to post, what to film tonight, stories. Dark and calm: one accent, one warning colour. */
@@ -148,14 +149,12 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <div class="wrap">
 <header><p class="mut" id="hdate">Posting plan</p><h1 id="htitle">Loading…</h1><button class="back" type="button" id="back" hidden>‹ Back to today</button><p id="status">Loading…</p></header>
 
-<form id="setup" hidden>
-<h2>Connect this device</h2>
-<p class="mut">Paste your GitHub key once. It stays on this device only and lets the page read and save your plan in your private repo.</p>
-<label for="key">GitHub key</label>
-<input class="inp" id="key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="margin:8px 0">
-<button class="btn" type="submit">Connect</button>
+<div id="setup" hidden>
+<h2>Sign in</h2>
+<p class="mut">Use your Google account. Only the planner's owner can get in. You stay signed in on this device for 30 days.</p>
+<div id="gbtn" style="margin:14px 0;min-height:44px"></div>
 <p class="mut" id="setupmsg"></p>
-</form>
+</div>
 
 <section class="view" id="v-today" hidden>
 <div class="todaygrid"><div id="day"></div><aside class="side"><div class="wkbar"><b id="sidelabel"></b></div><div id="sideweek"></div></aside></div>
@@ -201,13 +200,13 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <li>TikTok: upload the original file</li></ul></div>
 <div class="card"><h3>Profile and funnel setup</h3><div id="setuplist"></div></div>
 </details>
-<button class="linkbtn" type="button" id="forget">Disconnect this device</button>
+<button class="linkbtn" type="button" id="forget">Sign out on this device</button>
 </div></div></section>
 </div>
 
 <script>
 {
-const API='https://api.github.com/repos/Baloo0oo/content-plan-data/contents/';
+const AUTH='https://ba10-planner.ba10coach.workers.dev',API=AUTH+'/gh/repos/Baloo0oo/content-plan-data/contents/',GCLIENT='927834481585-pare5efn61u9d4r5mf6ejmhp8h0oi26t.apps.googleusercontent.com';
 const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Owner',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
@@ -218,7 +217,7 @@ const $=id=>document.getElementById(id);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const enc=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
-let key=ls.get('ghkey'),data={posts:[],reddit:{},carousels:[]},cur=null,sel=0,tab='today';
+ls.del('ghkey');let key=ls.get('ba10s'),data={posts:[],reddit:{},carousels:[]},cur=null,sel=0,tab='today';
 let pending={};try{pending=JSON.parse(ls.get('pending')||'{}')}catch(e){pending={}}
 let saving=false,retryT=null,flushT=null;
 const openSet=new Set(),imgs={},blobs={};
@@ -227,7 +226,7 @@ const dayDate=(wk,d)=>{const x=new Date(wk+'T12:00:00');x.setDate(x.getDate()+d)
 const fmt=x=>x.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const todayIdx=()=>(new Date().getDay()+6)%7;
 function status(t,c){const s=$('status');s.textContent=t;s.className=c||''}
-function headers(extra){return Object.assign({'Authorization':'Bearer '+key,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},extra||{})}
+function headers(extra){return Object.assign({'Authorization':'Bearer '+key,'Accept':'application/vnd.github+json'},extra||{})}
 async function fetchData(){
  const r=await fetch(API+'data.json',{headers:headers(),cache:'no-store'});
  if(r.status===401||r.status===403||r.status===404){const e=new Error('key');e.key=true;throw e}
@@ -239,7 +238,7 @@ const stamp=()=>new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digi
 async function load(first){
  try{const r=await fetchData();data=applyPending(r.data);show(true);if(first)pickToday();render();
   if(Object.keys(pending).length)flush();else status('Saved online ✓ · synced '+stamp(),'ok')}
- catch(e){if(e.key){show(false);$('setupmsg').textContent='That key could not open your plan. Check it can read and write the content-plan-data repo.'}else status('Offline: can’t reach GitHub. Your taps will save when you’re back online.','warn')}
+ catch(e){if(e.key){ls.del('ba10s');key=null;show(false);$('setupmsg').textContent='Please sign in again.'}else status('Offline: can’t reach GitHub. Your taps will save when you’re back online.','warn')}
 }
 async function putData(d,msg,sha){return fetch(API+'data.json',{method:'PUT',headers:headers({'Content-Type':'application/json'}),body:JSON.stringify({message:msg,content:enc(JSON.stringify(d,null,1)),sha})})}
 async function flush(){
@@ -274,7 +273,7 @@ function change(id,fields){
  Object.assign(p,fields);pending[id]={...(pending[id]||{}),...fields};savePending();render();
  status('Saving online…');clearTimeout(flushT);flushT=setTimeout(flush,700);
 }
-function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='Connect this device';status('Not connected','warn')}}
+function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='Posting plan';status('Signed out','warn');gsi()}}
 function weeks(){return [...new Set(data.posts.map(p=>p.week))].sort()}
 const wkOf=x=>{const m=new Date(x);m.setDate(m.getDate()-((m.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0')};
 function pickToday(){cur=wkOf(new Date());sel=todayIdx()}
@@ -532,8 +531,13 @@ document.addEventListener('change',e=>{
  const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
  const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
-$('setup').addEventListener('submit',e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;key=k;ls.set('ghkey',k);$('setupmsg').textContent='Connecting…';load(true)});
-$('forget').addEventListener('click',()=>{ls.del('ghkey');key=null;show(false)});
+function gsi(){if(!window.google||!google.accounts){setTimeout(gsi,300);return}
+ google.accounts.id.initialize({client_id:GCLIENT,auto_select:true,callback:async r=>{$('setupmsg').textContent='Signing in…';
+  try{const x=await fetch(AUTH+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:r.credential})});const j=await x.json();
+   if(!x.ok)throw new Error(j.error||'not allowed');key=j.session;ls.set('ba10s',key);$('setupmsg').textContent='';load(true)}
+  catch(err){$('setupmsg').textContent=String(err.message).includes('not allowed')?'This Google account is not allowed into the planner.':'Could not sign in. Check your connection and try again.'}}});
+ google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'});google.accounts.id.prompt()}
+$('forget').addEventListener('click',()=>{ls.del('ba10s');key=null;if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();show(false)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&!saving){Object.keys(pending).length?flush():load(false)}});
 window.addEventListener('online',()=>{if(key)flush()});
 if(key)load(true);else show(false);
