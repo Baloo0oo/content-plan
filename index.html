@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Posting Plan">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://accounts.google.com/gsi/client?hl=en" async></script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Today first: what to post, what to film tonight, stories. Dark and calm: one accent, one warning colour. */
@@ -152,7 +152,7 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <div id="setup" hidden>
 <h2>Sign in</h2>
 <p class="mut">Use your Google account. Only the planner's owner can get in. You stay signed in on this device for 30 days.</p>
-<div id="gbtn" style="margin:14px 0;min-height:44px"></div>
+<div id="gbtn" style="margin:14px 0;min-height:44px;color-scheme:light"></div>
 <p class="mut" id="setupmsg"></p>
 </div>
 
@@ -546,7 +546,7 @@ function gsi(){if(!window.google||!google.accounts){setTimeout(gsi,300);return}
   try{const x=await fetch(AUTH+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:r.credential})});const j=await x.json();
    if(!x.ok)throw new Error(j.error||'not allowed');key=j.session;ls.set('ba10s',key);$('setupmsg').textContent='';load(true)}
   catch(err){$('setupmsg').textContent=String(err.message).includes('not allowed')?'This Google account is not allowed into the planner.':'Could not sign in. Check your connection and try again.'}}});
- google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'});google.accounts.id.prompt()}
+ google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',locale:'en'});google.accounts.id.prompt()}
 $('forget').addEventListener('click',()=>{ls.del('ba10s');key=null;if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();show(false)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&!saving){Object.keys(pending).length?flush():load(false)}});
 window.addEventListener('online',()=>{if(key)flush()});
