@@ -692,6 +692,8 @@ document.addEventListener('click',async e=>{
  const rad=e.target.closest('button[data-resadd]');if(rad){const s=(res||[]).find(x=>x.id===rad.dataset.resadd),i=[...document.querySelectorAll('input[data-resdate]')].find(x=>x.dataset.resdate===rad.dataset.resadd);if(s&&i&&i.value)addResearch(s,i.value);return}
  const crs=e.target.closest('button[data-copyres]');if(crs){const s=(res||[]).find(x=>x.id===crs.dataset.rid);copyBtn(crs,s&&s[crs.dataset.copyres]);return}
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);copyBtn(cwa,w&&w.url);return}
+ const mt=e.target.closest('button[data-mvto]');if(mt&&!mt.disabled){const [id,w,d]=mt.dataset.mvto.split('|');openSet.delete('mv:'+id);delete mvOff[id];change(id,{week:w,day:+d});return}
+ const mw=e.target.closest('button[data-mvwk]');if(mw){const [id,o]=mw.dataset.mvwk.split('|');mvOff[id]=+o;render();return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
@@ -702,8 +704,6 @@ document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pub
 document.addEventListener('change',e=>{
  const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
- const mt=e.target.closest('button[data-mvto]');if(mt&&!mt.disabled){const [id,w,d]=mt.dataset.mvto.split('|');openSet.delete('mv:'+id);delete mvOff[id];change(id,{week:w,day:+d});return}
- const mw=e.target.closest('button[data-mvwk]');if(mw){const [id,o]=mw.dataset.mvwk.split('|');mvOff[id]=+o;render();return}
  const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
 function gsi(){if(!window.google||!google.accounts){setTimeout(gsi,300);return}
  google.accounts.id.initialize({client_id:GCLIENT,auto_select:true,callback:async r=>{$('setupmsg').textContent='Signing in…';
