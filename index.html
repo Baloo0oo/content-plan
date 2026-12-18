@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
+#uppill{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92vw;background:var(--card2);color:var(--ink);border:1px solid var(--acc);border-radius:99px;padding:10px 16px;font-size:14px;z-index:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -398,7 +398,12 @@ function pubBox(p){
 <label class="mut"><input type="checkbox" name="ttPromo"${c('ttPromo',false)}> Promotes my own coaching (adds "Promotional content")</label></fieldset>
 <button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>Send to the platforms</button><div class="pbar" data-pubbar${pubSt[p.id]&&pubSt[p.id].pct!=null?'':' hidden'}><i style="width:${(pubSt[p.id]&&pubSt[p.id].pct)||0}%"></i></div><p class="mut" data-pubmsg style="margin:0">${esc((pubSt[p.id]&&pubSt[p.id].msg)||'')}</p></form>`}
 const pubSt={};
-function pubUI(id){const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
+function upPill(){let el=document.getElementById('uppill');const L=Object.values(pubSt).filter(x=>x.busy);
+ if(!L.length){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='uppill';el.setAttribute('role','status');document.body.appendChild(el)}
+ el.textContent='⬆ '+L.map(x=>x.msg).join(' · ')}
+addEventListener('beforeunload',e=>{if(Object.values(pubSt).some(x=>x.busy)){e.preventDefault();e.returnValue=''}});
+function pubUI(id){upPill();const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
  f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;
  const b=f.querySelector('[data-pubbar]');b.hidden=st.pct==null;b.firstChild.style.width=(st.pct||0)+'%'}
 function upXHR(url,H,file,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
