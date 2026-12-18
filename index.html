@@ -95,6 +95,7 @@ pre{white-space:pre-wrap;font:16px/1.8 Cairo,Inter,sans-serif;background:var(--c
 .d.opt .t{font-weight:400;color:var(--mute)}
 .d.today{background:var(--card2);border-radius:12px;margin:0 -10px;padding-inline:10px;width:calc(100% + 20px)}
 .d.today .day{color:var(--acc)}
+.alts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 10px;border:1px dashed var(--acc);border-radius:12px;font-size:13px;color:var(--mute)}.alts .nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:20px;margin-left:6px;cursor:pointer}.alts span{flex:1;min-width:120px}.alts .btn{width:auto;min-height:36px;padding:0 14px;font-size:13px}.alts.ok{border-style:solid;border-color:var(--line)}.alts .lk{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;min-height:36px}.d small.alt{color:var(--acc)}
 #day>h2.sec{font:800 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 -4px}#day>h2.sec:first-child{margin-top:0}
 .d:disabled{cursor:default}button[data-mvto]:not(:disabled) .st{color:var(--acc)}button[data-mvto]:not(:disabled):hover{background:var(--card2)}
 .st{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}
@@ -429,12 +430,17 @@ function details(p){
  h+=scriptBits(p)+moveSelect(p);
  if(p.status==='done'){h+=`<div><p class="k">Results</p>${p.ig?igGrid(p.ig,igDay(p.week,p.day),p):'<p class="mut" style="margin:0">Its numbers come in on their own. Nothing to fill in.</p>'}</div>`}
  return h}
+// a post can carry several ideas (p.ideas, p.pick): the viral check adds new ones instead of overwriting; he flips between them and approves one
+const ideasN=p=>(p.ideas||[]).length;
+function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.mine)return '';const k=p.pick||0,it=p.ideas[k]||{},src=it.from==='viral'?'new idea from the viral check'+(it.date?' ('+fmt(new Date(it.date+'T12:00:00'))+')':''):'the original plan';
+ if(p.ideaOk)return `<div class="alts ok"><span>✓ Idea ${k+1} of ${n} approved</span><button type="button" class="lk" data-altok="${esc(p.id)}">Change</button></div>`;
+ return `<div class="alts"><button type="button" class="nav" data-alt="${esc(p.id)}|-1" aria-label="Previous idea">‹</button><span>Idea ${k+1} of ${n} · ${esc(src)}</span><button type="button" class="nav" data-alt="${esc(p.id)}|1" aria-label="Next idea">›</button><button type="button" class="btn" data-altok="${esc(p.id)}">Use this idea</button></div>`}
 function postCard(p,today){
  const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
  const lbl=done?'Posted ✓':skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':(p.buf?' · scheduled ✓':'')}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card post ${done?'done':''}"><div class="lbl"><span class="tag post">POST</span>${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
-<div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${isBio(p)&&!done?mineBox(p):''}${done||p.mine?'':guideBlock(p)}${!done&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
+<div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${altBar(p)}${isBio(p)&&!done?mineBox(p):''}${done||p.mine?'':guideBlock(p)}${!done&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
 <button class="btn${done||skip?' btn2':''}" type="button" data-postopen="${esc(p.id)}" aria-expanded="${postOpen.has(p.id)}">${done||p.tiktok||p.shorts?'Posted ✓ · '+wherePosted(p):skip?'Posted after all':'Posted'}</button>${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function mineBox(p){return p.mine?`<div style="margin:8px 0 0"><p class="k">Headline of your video (just so you know what you posted)</p><input class="inp" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="e.g. Hip thrust vs glute bridge" value="${esc(p.mytopic||'')}"><button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine">Use the suggestion instead</button></div>`:`<button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine" style="margin-top:6px">Use my own idea instead</button>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
@@ -468,7 +474,7 @@ function missedCard(p){return `<div class="card warn"><div class="lbl">Not poste
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="back" type="button" data-post="${esc(p.id)}">I did post it</button></div>`}
 function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`;
- if(isBio(p))return `<div class="card film"><div class="lbl"><span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
+ if(isBio(p))return `<div class="card film"><div class="lbl"><span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div>${altBar(p)}<div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
 function gymCard(w){const nw=wkOf(dayDate(w,7)),L=data.posts.filter(p=>isBio(p)&&((p.week===w&&p.day>3)||(p.week===nw&&p.day<3))).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day));if(!L.length)return '';
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
@@ -511,7 +517,7 @@ function chip(p){if(p.status==='done')return '<span class="st ok">Posted</span>'
 function weekList(w){
  return `<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
-  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small></span>${chip(p)}</button>`).join('')}).join('')}</div>`}
+  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small>${ideasN(p)>1&&!p.ideaOk&&p.status!=='done'?`<small class="alt">${ideasN(p)} ideas: pick one</small>`:''}</span>${chip(p)}</button>`).join('')}).join('')}</div>`}
 function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);if(from<START)from.setTime(START);
  return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){
@@ -694,6 +700,8 @@ document.addEventListener('click',async e=>{
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);copyBtn(cwa,w&&w.url);return}
  const mt=e.target.closest('button[data-mvto]');if(mt&&!mt.disabled){const [id,w,d]=mt.dataset.mvto.split('|');openSet.delete('mv:'+id);delete mvOff[id];change(id,{week:w,day:+d});return}
  const mw=e.target.closest('button[data-mvwk]');if(mw){const [id,o]=mw.dataset.mvwk.split('|');mvOff[id]=+o;render();return}
+ const al=e.target.closest('button[data-alt]');if(al){const [id,dir]=al.dataset.alt.split('|'),p=byId(id),n=ideasN(p);if(p&&n>1){const k=((p.pick||0)+ +dir+n)%n,it=p.ideas[k];change(id,{pick:k,topic:it.topic,viral:it.viral||''})}return}
+ const ao=e.target.closest('button[data-altok]');if(ao){const p=byId(ao.dataset.altok);if(p)change(p.id,{ideaOk:!p.ideaOk});return}
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
