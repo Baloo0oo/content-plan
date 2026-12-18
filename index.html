@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Posting Plan</title>
+<title>BA10 Content Planner</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Posting Plan">
+<meta name="apple-mobile-web-app-title" content="BA10 Planner">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://accounts.google.com/gsi/client?hl=en" async></script>
@@ -147,7 +147,7 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <button role="tab" data-tab="stats" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></svg>Stats</button>
 </nav>
 <div class="wrap">
-<header><p class="mut" id="hdate">Posting plan</p><h1 id="htitle">Loading…</h1><button class="back" type="button" id="back" hidden>‹ Back to today</button><p id="status">Loading…</p></header>
+<header><p class="mut" id="hdate">BA10 Content Planner</p><h1 id="htitle">Loading…</h1><button class="back" type="button" id="back" hidden>‹ Back to today</button><p id="status">Loading…</p></header>
 
 <div id="setup" hidden>
 <h2>Sign in</h2>
@@ -273,7 +273,7 @@ function change(id,fields){
  Object.assign(p,fields);pending[id]={...(pending[id]||{}),...fields};savePending();render();
  status('Saving online…');clearTimeout(flushT);flushT=setTimeout(flush,700);
 }
-function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='Posting plan';status('Signed out','warn');gsi()}}
+function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='BA10 Content Planner';status('Signed out','warn');gsi()}}
 function weeks(){return [...new Set(data.posts.map(p=>p.week))].sort()}
 const wkOf=x=>{const m=new Date(x);m.setDate(m.getDate()-((m.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0')};
 function pickToday(){cur=wkOf(new Date());sel=todayIdx()}
