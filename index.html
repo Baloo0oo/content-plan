@@ -391,9 +391,11 @@ function postCard(p,today){
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card ${done?'done':''}"><div class="lbl">${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
-<button class="btn${done||skip?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':skip?'Posted after all':'Posted'}</button>${xpost(p)}${done?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
+<button class="btn${done||skip?' btn2':''}" type="button" data-postopen="${esc(p.id)}" aria-expanded="${postOpen.has(p.id)}">${done||p.tiktok||p.shorts?'Posted ✓ · '+wherePosted(p):skip?'Posted after all':'Posted'}</button>${postOpen.has(p.id)?xpost(p):''}${done?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
-function xpost(p){return `<div style="margin-top:8px">${tick(p.id,'tiktok',p.tiktok,'Also posted to TikTok')}${tick(p.id,'shorts',p.shorts,'Also posted to YouTube Shorts')}<p class="mut" style="margin:0">Facebook shares it by itself (auto-share is on).</p></div>`}
+const postOpen=new Set();
+const wherePosted=p=>[p.status==='done'&&'Instagram + Facebook',p.tiktok&&'TikTok',p.shorts&&'Shorts'].filter(Boolean).join(' · ')||'none yet';
+function xpost(p){return `<div style="margin-top:8px"><p class="mut" style="margin:0">Where did you post it?</p>${tick(p.id,'ig',p.status==='done','Instagram (Facebook gets it too)')}${tick(p.id,'tiktok',p.tiktok,'TikTok')}${tick(p.id,'shorts',p.shorts,'YouTube Shorts')}<button class="btn btn2" type="button" data-postopen="${esc(p.id)}" style="min-height:44px">Done</button></div>`}
 const tasksOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot==='TASK');
 function prevDay(w,d){return d>0?[w,d-1]:[wkOf(dayDate(w,-1)),6]}
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -592,7 +594,8 @@ document.addEventListener('click',async e=>{
  const sk=e.target.closest('button[data-skip]');if(sk){change(sk.dataset.skip,{status:'missed'});return}
  const tw=e.target.closest('button[data-tomorrow]');if(tw){const [w,d]=nextDay(wkOf(new Date()),todayIdx());change(tw.dataset.tomorrow,{week:w,day:d,status:'',time:'2 PM'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
- const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,{[f]:!p[f]});return}
+ const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
+ const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,f==='ig'?{status:p.status==='done'?'':'done'}:{[f]:!p[f]});return}
  const ta=e.target.closest('button[data-task]');if(ta){const p=byId(ta.dataset.task);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const st=e.target.closest('button[data-setup]');if(st){const k=st.dataset.setup;try{await mutate(d=>{d.setup=d.setup||{};d.setup[k]=!d.setup[k]},'Setup: '+k);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
  const ri=e.target.closest('button[data-rimp]');if(ri){const r=(data.reddit||{})[ri.dataset.rimp];if(r)saveTopic(d=>{d.topics=d.topics||[];if(!d.topics.some(x=>x.url===r.url))d.topics.unshift({id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10),sub:subOf(r.sub||''),url:r.url||'',topic:r.topic,angle:r.angle||''})},'Reddit topic: '+r.topic.slice(0,60));return}
