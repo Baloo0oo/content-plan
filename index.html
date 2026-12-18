@@ -50,7 +50,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .sf .sk b{display:block;font-weight:700}.sf .sk i{display:block;font-style:normal;background:#eee;border-radius:6px;margin-top:3px;padding:2px}.sf .sk i.ok{background:var(--acc);color:var(--accink)}.sf .sk .row{display:flex;gap:4px}.sf .sk .row i{flex:1}
 .sf .sk .cd{display:block;font-size:15px;font-weight:700;margin-top:2px}.sf .sk.lk{color:#2563eb;font-weight:700}.sf .sk.cap{background:#000a;color:#fff}
 .sf .ft{font-weight:600;margin:8px 0 2px;font-size:13px}.sm{font-size:12px;margin:2px 0}.snav{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.snav .nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:20px;margin-left:6px;cursor:pointer}
-.rc>summary{list-style:none;cursor:pointer}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary .sm{display:none}
+.rc>summary{list-style:none;cursor:pointer}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary .sm{display:none}#raddbox[open]>summary span{transform:rotate(45deg)}#raddbox>summary span{transition:transform .2s}
 #tabs button.spin svg{animation:tspin .8s linear infinite}@keyframes tspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#tabs button.spin svg{animation-duration:2s}}
 .tag{display:inline-block;font:800 11px/1 var(--disp);letter-spacing:.08em;padding:4px 8px;border-radius:6px;margin-inline-end:8px;vertical-align:1px}.tag.post{background:var(--acc);color:var(--accink)}.tag.film{background:var(--ink);color:#0d0d0d}
 .card.done{opacity:.7}
@@ -182,13 +182,13 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 <section class="view" id="v-research" hidden><div id="reslist"></div></section>
 
 <section class="view" id="v-reddit" hidden><div class="grid2">
-<form class="card" id="rform"><h3>Add a Reddit topic</h3><div class="dl">
+<form class="card" id="rform"><details class="rc" id="raddbox"><summary style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Add a Reddit topic</h3><span style="color:var(--acc);font-size:22px;line-height:1" aria-hidden="true">+</span></summary><div class="dl" style="margin-top:10px">
 <div class="two"><input class="inp" name="sub" placeholder="Subreddit, e.g. weightroom" dir="auto"><input class="inp" name="url" type="url" placeholder="Post link https://…"></div>
 <input class="inp" name="topic" placeholder="Topic: what people are asking" dir="auto" required>
 <input class="inp" name="angle" placeholder="Your angle on it" dir="auto">
 <input class="inp" name="idea" placeholder="Content idea it turns into" dir="auto">
 <input class="inp" name="note" placeholder="Notes" dir="auto">
-<button class="btn" type="submit">Save topic</button></div></form>
+<button class="btn" type="submit">Save topic</button></div></details></form>
 <div id="rlist"></div></div></section>
 
 <section class="view" id="v-stats" hidden><div class="grid2">
@@ -587,7 +587,7 @@ function pulledHtml(L){
 async function saveTopic(fn,msg){status('Saving online…');try{await mutate(fn,msg);status('Saved online ✓ · '+stamp(),'ok');return true}catch(e){status('Not saved, check your connection and try again','warn');return false}}
 $('rform').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target),t={id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10)};
  for(const [k,v] of fd)t[k]=k==='sub'?subOf(v):String(v).trim();if(!t.topic)return;
- if(await saveTopic(d=>{d.topics=d.topics||[];d.topics.unshift(t)},'Reddit topic: '+t.topic.slice(0,60)))e.target.reset()});
+ if(await saveTopic(d=>{d.topics=d.topics||[];d.topics.unshift(t)},'Reddit topic: '+t.topic.slice(0,60))){e.target.reset();$('raddbox').open=false}});
 let res=null,resBusy=false;
 const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
 async function loadResearch(){
