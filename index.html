@@ -122,6 +122,21 @@ pre{white-space:pre-wrap;font:16px/1.8 Cairo,Inter,sans-serif;background:var(--c
 .devrow{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.devrow .mut{display:block;font-size:13px}
 .btn.danger{color:var(--warn);border-color:var(--warn);flex:none;min-height:44px}
 .rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.rl:first-child{border-top:0}.rl .t{min-width:0}.rl .d{display:block;font-size:12px;color:var(--mute)}
+.dtp{text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;color:var(--ink)}.dtp::after{content:'';width:16px;height:16px;flex:none;background:var(--mute);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.dtp-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}.dtp-ov[hidden]{display:none}
+.dtp-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(340px,100%);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.dtp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.dtp-hd b{font-family:var(--disp);font-size:17px;text-align:center}
+.dtp-nav{background:var(--card2);border:1px solid var(--line);color:var(--ink);width:40px;height:40px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.dtp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.dtp-grid span{font-size:12px;color:var(--mute);padding:4px 0}
+.dtp-grid button{height:40px;border-radius:10px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}.dtp-grid button:hover{background:var(--card2)}
+.dtp-grid button.td{box-shadow:inset 0 0 0 1px var(--acc)}.dtp-grid button.sel{background:var(--acc);color:var(--accink);font-weight:700}.dtp-grid button:disabled{color:#45454b;background:none;cursor:default;box-shadow:none}
+.dtp-time{display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--disp);font-size:42px;font-weight:700;margin:2px 0 10px}.dtp-time em{font-style:normal;color:var(--mute)}
+.dtp-time button{background:var(--card2);border:0;color:var(--mute);font:inherit;border-radius:12px;padding:0 12px;min-width:64px;cursor:pointer}.dtp-time button.on{color:var(--accink);background:var(--acc)}
+.dtp-ap{display:flex;flex-direction:column;gap:4px;margin-left:10px}.dtp-ap button{font-family:Inter,sans-serif;font-size:14px;font-weight:700;padding:6px 10px;min-width:52px;min-height:30px}
+.dtp-face{display:block;width:100%;max-width:250px;margin:0 auto;touch-action:none;cursor:pointer;user-select:none}
+.dtp-face .bg{fill:var(--card2)}.dtp-face .hand{stroke:var(--acc);stroke-width:3}.dtp-face .knob{fill:var(--acc)}.dtp-face .hub{fill:var(--acc)}
+.dtp-face text{fill:var(--ink);font:600 15px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}.dtp-face text.on{fill:var(--accink);font-weight:800}
+.dtp-tip{text-align:center;font-size:13px;margin:6px 0 0}.dtp-ft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.dtp-ft .mut{font-size:13px}.dtp-ft .btn{width:auto;flex:none;padding:0 22px;min-height:44px}.dtp-ft .btn:last-child:not(.btn2){flex:1}
 .linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 0}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
 .slides{display:flex;gap:10px;overflow-x:auto;padding:8px 0}
@@ -371,7 +386,7 @@ function pubBox(p){
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
 <label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB</p>`:''}
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
-<div class="two"><label class="mut">When<select class="inp" name="mode">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut">Day and time<input class="inp" type="datetime-local" name="when" value="${esc(when)}"></label></div>
+<div class="two"><label class="mut">When<select class="inp" name="mode">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut">Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
 <div class="two"><label class="mut">Type<select class="inp" name="igType">${o('igType',[['reel','Reel'],['story','Story'],['post','Feed post']],'reel')}</select></label><label class="mut">First comment<input class="inp" name="igComment" dir="auto" value="${v('igComment')}"></label></div>
 <label class="mut"><input type="checkbox" name="igFeed"${c('igFeed')}> Show the reel on my grid too</label><p class="mut" style="margin:0">Facebook gets reels by itself (auto-share is on).</p></fieldset>
@@ -456,6 +471,43 @@ const wherePosted=p=>[p.status==='done'&&'Instagram + Facebook',p.tiktok&&'TikTo
 function xpost(p){return `<div style="margin-top:8px"><p class="mut" style="margin:0">Where did you post it?</p>${tick(p.id,'ig',p.status==='done','Instagram (Facebook gets it too)')}${tick(p.id,'tiktok',p.tiktok,'TikTok')}${tick(p.id,'shorts',p.shorts,'YouTube Shorts')}<button class="btn btn2" type="button" data-postopen="${esc(p.id)}" style="min-height:44px">Done</button></div>`}
 const tasksOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot==='TASK');
 function prevDay(w,d){return d>0?[w,d-1]:[wkOf(dayDate(w,-1)),6]}
+// date & time picker: calendar first, then an analog clock (tap or drag the hand; hours, then minutes; AM/PM)
+const pad2=n=>String(n).padStart(2,'0');let DT=null;
+function dtLabel(v,kind){const d=v?new Date(v.length>10?v:v+'T12:00'):null;if(!d||isNaN(d))return 'Pick a day';const s=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});if(kind==='date')return s;const h=d.getHours();return s+' · '+((h+11)%12+1)+':'+pad2(d.getMinutes())+' '+(h<12?'AM':'PM')}
+function dtField(attrs,val,kind){return `<input type="hidden" ${attrs} value="${esc(val)}"><button type="button" class="inp dtp" data-dtp="${kind}">${dtLabel(val,kind)}</button>`}
+function dtOpen(btn){const inp=btn.previousElementSibling,kind=btn.dataset.dtp,v=inp.value;let d=v?new Date(v.length>10?v:v+'T12:00'):new Date();if(isNaN(d))d=new Date();
+ DT={inp,btn,kind,y:d.getFullYear(),mo:d.getMonth(),sel:v?isoD(d):null,h:kind==='date'?12:d.getHours(),m:kind==='date'?0:d.getMinutes(),mode:'cal',drag:false,jd:0};
+ let ov=$('dtp');if(!ov){ov=document.createElement('div');ov.id='dtp';ov.className='dtp-ov';ov.innerHTML='<div class="dtp-box" role="dialog" aria-modal="true" aria-label="Pick a day and time"></div>';document.body.appendChild(ov);dtWire(ov)}
+ ov.hidden=false;dtDraw()}
+function dtDraw(){const b=$('dtp').firstChild,T=DT;
+ if(T.mode==='cal'){const f=new Date(T.y,T.mo,1),off=(f.getDay()+1)%7,n=new Date(T.y,T.mo+1,0).getDate(),td=isoD(new Date());let c='';for(let i=0;i<off;i++)c+='<i></i>';
+  for(let d=1;d<=n;d++){const k=T.y+'-'+pad2(T.mo+1)+'-'+pad2(d);c+=`<button type="button" data-dtpday="${k}" class="${k===td?'td':''}${k===T.sel?' sel':''}"${k<td?' disabled':''}>${d}</button>`}
+  b.innerHTML=`<div class="dtp-hd"><button type="button" class="dtp-nav" data-dtpmo="-1" aria-label="Previous month">‹</button><b>${f.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><button type="button" class="dtp-nav" data-dtpmo="1" aria-label="Next month">›</button></div><div class="dtp-grid">${['Sa','Su','Mo','Tu','We','Th','Fr'].map(x=>`<span>${x}</span>`).join('')}${c}</div><div class="dtp-ft"><button type="button" class="btn btn2" data-dtpx>Cancel</button>${T.kind==='date'?'':'<span class="mut">Pick a day, then the time</span>'}</div>`;return}
+ const hr=T.h%12||12,pm=T.h>=12,hm=T.mode==='hour',ang=(hm?hr%12*30:T.m*6),R=88,P=(a,r)=>{const t=(a-90)*Math.PI/180;return [(120+r*Math.cos(t)).toFixed(1),(120+r*Math.sin(t)).toFixed(1)]},[kx,ky]=P(ang,R);
+ const nums=(hm?[12,1,2,3,4,5,6,7,8,9,10,11]:[0,5,10,15,20,25,30,35,40,45,50,55]).map((v,i)=>{const [x,y]=P(i*30,R),on=hm?v===hr:v===T.m;return `<text x="${x}" y="${y}"${on?' class="on"':''}>${hm?v:pad2(v)}</text>`}).join('');
+ const dd=new Date(T.sel+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+ b.innerHTML=`<div class="dtp-hd"><button type="button" class="dtp-nav" data-dtpback aria-label="Change the day">‹</button><b>${dd}</b><span style="width:40px"></span></div>
+ <div class="dtp-time"><button type="button" data-dtpmode="hour"${hm?' class="on"':''} aria-label="Hour">${hr}</button><em>:</em><button type="button" data-dtpmode="min"${hm?'':' class="on"'} aria-label="Minutes">${pad2(T.m)}</button><span class="dtp-ap"><button type="button" data-dtpap="am"${pm?'':' class="on"'}>AM</button><button type="button" data-dtpap="pm"${pm?' class="on"':''}>PM</button></span></div>
+ <svg class="dtp-face" viewBox="0 0 240 240" role="img" aria-label="${hm?'Hours':'Minutes'}: tap a number or drag the hand"><circle class="bg" cx="120" cy="120" r="116"/><line class="hand" x1="120" y1="120" x2="${kx}" y2="${ky}"/><circle class="knob" cx="${kx}" cy="${ky}" r="18"/><circle class="hub" cx="120" cy="120" r="4"/>${nums}</svg>
+ <p class="mut dtp-tip">${hm?'Tap or drag to the hour':'Tap or drag to the minute'}</p>
+ <div class="dtp-ft"><button type="button" class="btn btn2" data-dtpx>Cancel</button><button type="button" class="btn" data-dtpok>Done</button></div>`}
+function dtAt(e){const s=$('dtp').querySelector('.dtp-face');if(!s)return;const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*240-120,y=(e.clientY-r.top)/r.height*240-120,deg=(Math.atan2(x,-y)*180/Math.PI+360)%360;
+ if(DT.mode==='hour')DT.h=Math.round(deg/30)%12+(DT.h>=12?12:0);else DT.m=Math.round(deg/6)%60;dtDraw()}
+function dtSet(){const T=DT,v=T.kind==='date'?T.sel:T.sel+'T'+pad2(T.h)+':'+pad2(T.m);T.inp.value=v;T.btn.textContent=dtLabel(v,T.kind);['input','change'].forEach(k=>T.inp.dispatchEvent(new Event(k,{bubbles:true})));dtClose()}
+function dtClose(){$('dtp').hidden=true;const b=DT&&DT.btn;DT=null;if(b&&document.contains(b))b.focus()}
+function dtWire(ov){
+ ov.addEventListener('pointerdown',e=>{if(DT&&e.target.closest('.dtp-face')){e.preventDefault();DT.drag=true;dtAt(e)}});
+ document.addEventListener('pointermove',e=>{if(DT&&DT.drag)dtAt(e)});
+ document.addEventListener('pointerup',()=>{if(DT&&DT.drag){DT.drag=false;DT.jd=Date.now();if(DT.mode==='hour'){DT.mode='min';dtDraw()}}});
+ ov.addEventListener('click',e=>{if(!DT||(Date.now()-DT.jd<400&&!e.target.closest('button')))return;const t=e.target;if(t===ov||t.closest('[data-dtpx]'))return dtClose();
+  const mo=t.closest('[data-dtpmo]');if(mo){DT.mo+= +mo.dataset.dtpmo;if(DT.mo<0){DT.mo=11;DT.y--}if(DT.mo>11){DT.mo=0;DT.y++}return dtDraw()}
+  const dy=t.closest('[data-dtpday]');if(dy){DT.sel=dy.dataset.dtpday;if(DT.kind==='date')return dtSet();DT.mode='hour';return dtDraw()}
+  if(t.closest('[data-dtpback]')){DT.mode='cal';return dtDraw()}
+  const md=t.closest('[data-dtpmode]');if(md){DT.mode=md.dataset.dtpmode;return dtDraw()}
+  const ap=t.closest('[data-dtpap]');if(ap){DT.h=DT.h%12+(ap.dataset.dtpap==='pm'?12:0);return dtDraw()}
+  if(t.closest('[data-dtpok]'))dtSet()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)dtClose()})}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-dtp]');if(b){e.preventDefault();dtOpen(b)}});
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const igDay=(w,d)=>(data.igDaily||{})[isoD(dayDate(w,d))]||{};
 const k1=v=>v==null?'–':v>=10000?(v/1000).toFixed(0)+'K':v>=1000?(v/1000).toFixed(1)+'K':String(v);
@@ -673,7 +725,7 @@ async function loadResearch(){
 const resPost=s=>data.posts.find(p=>p.resId===s.id);
 function resCal(s){const p=resPost(s);
  if(p){const done=p.status==='done';return `<div class="meta" style="margin:10px 0"><span>On the calendar: <b>${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</b></span>${done?'<span class="st ok">Posted</span>':''}</div><button class="btn${done?' btn2':''}" type="button" data-post="${esc(p.id)}">${done?'Posted ✓ (tap to undo)':'Posted'}</button>`}
- return `<div style="display:flex;gap:8px;margin:10px 0"><input class="inp" type="date" data-resdate="${esc(s.id)}" aria-label="Day to post" value="${isoD(new Date())}"><button class="btn btn2" type="button" data-resadd="${esc(s.id)}" style="width:auto;padding:0 16px">Add to calendar</button></div>`}
+ return `<div style="display:flex;gap:8px;margin:10px 0">${dtField('data-resdate="'+esc(s.id)+'"',isoD(new Date()),'date')}<button class="btn btn2" type="button" data-resadd="${esc(s.id)}" style="width:auto;padding:0 16px">Add to calendar</button></div>`}
 async function addResearch(s,date){
  const x=new Date(date+'T12:00:00');if(isNaN(x))return;const day=(x.getDay()+1)%7;const m=new Date(x);m.setDate(x.getDate()-day);const week=isoD(m);
  const name=s.name.replace(/^[^-]+-\s*/,'');
