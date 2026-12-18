@@ -298,13 +298,13 @@ const suf=p=>p.id.slice(p.week.length+1);
 const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
 const byId=id=>data.posts.find(p=>p.id===id);
-const titleOf=p=>p.mytopic||(p.slot==='REDDIT'&&p.week>='2026-12-14'?'Remake of the week':p.topic);
-const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron physics','b2':'Who wins?','8':'Real result','r':'Remake of the week','0':'Life video','7':'Training tips'};
+const titleOf=p=>p.mytopic||p.topic;
+const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron physics','b2':'Who wins?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
 const isBio=p=>p.slot==='BIOMECH';
 // where it's filmed, how long it takes, how
 const HOW={'1':['at home','~30 min','You to camera + 2–3 screen recordings.'],'4':['at home','~20 min','Green screen.'],'cc':['at home','~30 min','Talking to camera, or biomech graphics for the force lessons.'],
- '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~30 min','Optional. Copy the format of one outlier from the swipe file, never its words.'],
+ '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~30 min','Optional. Green screen with the Reddit post behind you (no username).'],
  '2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],'b2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.']};
 const howOf=p=>HOW[suf(p)]||['at home','~30 min',''];
 const CTA='Call to action: one line, under 2 s, at the very end, then cut';
@@ -320,7 +320,7 @@ const GUIDE={
  TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway',CTA],
  LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
  REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway',CTA]};
-function guideOf(p){if(suf(p)==='r'&&p.week>='2026-12-14')return GUIDE.REMAKE;if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
+function guideOf(p){if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
 function guideBlock(p){const g=guideOf(p);return g?`<p class="lbl">How the script goes</p><ol class="guide">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
 function det(key,label,inner){return `<details class="more" data-k="${esc(key)}"${openSet.has(key)?' open':''}><summary>${esc(label)}</summary><div class="dl">${inner}</div></details>`}
 function kv(k,v){return v?`<div><p class="k">${esc(k)}</p><p>${v}</p></div>`:''}
@@ -432,8 +432,8 @@ function prevDay(w,d){return d>0?[w,d-1]:[wkOf(dayDate(w,-1)),6]}
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const igDay=(w,d)=>(data.igDaily||{})[isoD(dayDate(w,d))]||{};
 const k1=v=>v==null?'–':v>=10000?(v/1000).toFixed(0)+'K':v>=1000?(v/1000).toFixed(1)+'K':String(v);
-function igGrid(r,D){const c=(v,l)=>`<div><b>${k1(v)}</b><span class="mut">${l}</span></div>`;
- return `<div class="tiles">${c(r.views,'views')}${c(r.reach,'reach')}${c(r.interest_comments??r.coach_comments,'coaching comments')}${c(r.shares,'shares')}${c(r.saves,'saves')}${c(r.watch_ms!=null?Math.round(r.watch_ms/1000)+' s':null,'avg watch')}${c(D.profile_visits,'profile visits (day)')}${c(D.link_taps!=null||D.website_clicks!=null?(D.link_taps||0)+(D.website_clicks||0):null,'link taps (day)')}${c(D.new_followers,'new followers (day)')}</div>`}
+function igGrid(r,D,p){const c=(v,l)=>`<div><b>${k1(v)}</b><span class="mut">${l}</span></div>`;
+ return `<div class="tiles">${c(r.views,'views')}${c(r.reach,'reach')}${p&&p.slot==='LIFE'?'':c(r.interest_comments??r.coach_comments,'coaching comments')}${c(r.shares,'shares')}${c(r.saves,'saves')}${c(r.watch_ms!=null?Math.round(r.watch_ms/1000)+' s':null,'avg watch')}${c(D.profile_visits,'profile visits (day)')}${c(D.link_taps!=null||D.website_clicks!=null?(D.link_taps||0)+(D.website_clicks||0):null,'link taps (day)')}${c(D.new_followers,'new followers (day)')}</div>`}
 const ytLine=p=>p.yt?`<p class="mut" style="margin:8px 0 0">YouTube Shorts: <b>${k1(p.yt.views)}</b> views · ${k1(p.yt.likes)} likes · ${k1(p.yt.comments)} comments</p>`:'';
 const fbLine=p=>p.fb?`<p class="mut" style="margin:4px 0 0">Facebook: <b>${k1(p.fb.views)}</b> views · ${k1(p.fb.reactions)} reactions · ${k1(p.fb.comments)} comments · ${k1(p.fb.shares)} shares</p>`:'';
 const ttLine=p=>p.tt?`<p class="mut" style="margin:4px 0 0">TikTok: <b>${k1(p.tt.views)}</b> views · ${k1(p.tt.likes)} likes · ${k1(p.tt.comments)} comments · ${k1(p.tt.shares)} shares</p>`:'';
@@ -448,7 +448,7 @@ function jobsCard(w,d){const T=tasksOf(w,d);const [pw,pd]=prevDay(w,d);const Y=p
  const task=p=>`<div class="fi"><div style="display:flex;gap:12px;align-items:flex-start"><button type="button" class="box" role="checkbox" data-task="${esc(p.id)}" aria-checked="${p.status==='done'}" aria-label="${esc(p.topic)}">✓</button><span class="ft" dir="auto">${esc(p.topic)} <span class="mut" style="font-weight:400">· ${esc(p.mins)} min</span></span></div>${noteHtml(p.note)}${p.task==='trial'?used(p):''}${p.task==='follows'?`<input class="inp" data-id="${esc(p.id)}" data-f="used" dir="auto" placeholder="The 3 reels" value="${esc(p.used||'')}">`:''}</div>`;
  const num=(p,f,l)=>`<label class="mut">${l}<input class="inp" data-id="${esc(p.id)}" data-f="${f}" inputmode="numeric" value="${esc(p[f]||'')}"></label>`;
  const IG=igDay(pw,pd);
- const log=logOn?Y.map(p=>p.ig?`<div class="fi"><span class="ft">Yesterday's reel, from Instagram</span><p class="mut" style="margin:2px 0 6px" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}</p>${igGrid(p.ig,IG)}${ytLine(p)}${ttLine(p)}${fbLine(p)}</div>`:`<div class="fi"><span class="ft">Log yesterday's reel <span class="mut" style="font-weight:400">· 2 min</span></span><p class="mut" style="margin:2px 0 6px" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}<br>Instagram numbers not in yet, so type them.</p><div class="two" style="grid-template-columns:repeat(3,1fr)">${num(p,'visits','Profile visits')}${num(p,'taps','Link taps')}${num(p,'dms','«كوتش» comments')}</div></div>`).join(''):'';
+ const log=logOn?Y.map(p=>p.ig?`<div class="fi"><span class="ft">Yesterday's reel, from Instagram</span><p class="mut" style="margin:2px 0 6px" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}</p>${igGrid(p.ig,IG,p)}${ytLine(p)}${ttLine(p)}${fbLine(p)}</div>`:(p.status==='done'?`<div class="fi"><span class="ft">Yesterday's reel</span><p class="mut" style="margin:2px 0 0" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}<br>Its numbers come in on their own at 7 AM. Nothing to do.</p></div>`:'')).join(''):'';
  return `<div class="card"><div class="lbl">Quick jobs today</div>${T.map(task).join('')}${log}</div>`}
 function missedCard(p){return `<div class="card warn"><div class="lbl">Not posted · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span></div>
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
