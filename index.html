@@ -51,6 +51,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .sf .sk .cd{display:block;font-size:15px;font-weight:700;margin-top:2px}.sf .sk.lk{color:#2563eb;font-weight:700}.sf .sk.cap{background:#000a;color:#fff}
 .sf .ft{font-weight:600;margin:8px 0 2px;font-size:13px}.sm{font-size:12px;margin:2px 0}.snav{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.snav .nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:20px;margin-left:6px;cursor:pointer}
 .rc>summary{list-style:none;cursor:pointer}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary .sm{display:none}
+#tabs button.spin svg{animation:tspin .8s linear infinite}@keyframes tspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#tabs button.spin svg{animation-duration:2s}}
 .tag{display:inline-block;font:800 11px/1 var(--disp);letter-spacing:.08em;padding:4px 8px;border-radius:6px;margin-inline-end:8px;vertical-align:1px}.tag.post{background:var(--acc);color:var(--accink)}.tag.film{background:var(--ink);color:#0d0d0d}
 .card.done{opacity:.7}
 .lbl{font-size:13px;font-weight:600;color:var(--mute)}
@@ -635,7 +636,7 @@ function shareOrZip(files,name,note){
 function setTab(t){tab=t;if(t==='research')loadResearch();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
 function stepWeek(n){const ws=weeks(),i=ws.indexOf(cur)+n;if(i<0||i>=ws.length)return;cur=ws[i];sel=isToday(cur,todayIdx())?todayIdx():0;render()}
 $('tabs').addEventListener('click',async e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const same=b.dataset.tab===tab;if(b.dataset.tab==='today')pickToday();setTab(b.dataset.tab);
- if(same&&key&&!saving){status('Refreshing…','');Object.keys(pending).length?await flush():await load(false)}});
+ if(same&&key&&!saving&&!b.classList.contains('spin')){const sv=b.querySelector('svg'),old=sv.innerHTML;sv.innerHTML='<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>';b.classList.add('spin');status('Refreshing…','');try{Object.keys(pending).length?await flush():await load(false)}finally{sv.innerHTML=old;b.classList.remove('spin')}}});
 $('prevwk').addEventListener('click',()=>stepWeek(-1));$('nextwk').addEventListener('click',()=>stepWeek(1));
 $('back').addEventListener('click',()=>{pickToday();render();window.scrollTo(0,0)});
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d.matches&&d.matches('details[data-k]')))return;if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k);
