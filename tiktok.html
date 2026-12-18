@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TikTok connect</title><meta name="robots" content="noindex">
+<style>body{font:16px system-ui,sans-serif;background:#111;color:#eee;max-width:560px;margin:40px auto;padding:0 16px}textarea{width:100%;height:90px;font:13px monospace}</style></head>
+<body><h1>TikTok connect</h1><p id="m"></p><textarea id="c" readonly hidden></textarea>
+<script>const q=new URLSearchParams(location.search),c=q.get('code');
+if(c){document.getElementById('m').textContent='TikTok said yes. Copy this one-time code (click the box, Ctrl+A, Ctrl+C) and paste it where Claude tells you. It stops working after a few minutes.';const t=document.getElementById('c');t.hidden=false;t.value=c;t.onclick=()=>t.select()}
+else document.getElementById('m').textContent=q.get('error_description')||q.get('error')||'Nothing to show. This page only receives TikTok\'s one-time code.';</script></body></html>
