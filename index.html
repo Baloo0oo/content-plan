@@ -280,6 +280,7 @@ function pickToday(){cur=wkOf(new Date());sel=todayIdx()}
 const isToday=(w,d)=>dayDate(w,d).toDateString()===new Date().toDateString();
 const midnight=()=>{const x=new Date();x.setHours(0,0,0,0);return x};
 const isPast=(w,d)=>dayDate(w,d)<midnight();
+const START=new Date('2026-12-18T00:00:00'),preStart=p=>dayDate(p.week,p.day)<START;
 const nextDay=(w,d)=>d<6?[w,d+1]:[wkOf(dayDate(w,7)),0];
 const suf=p=>p.id.slice(p.week.length+1);
 const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
@@ -445,12 +446,12 @@ function storyLine(s){const fr=s.frames||[];const done=s.status==='done';
  const one=(f,i)=>{if(typeof f==='string')return `<div class="fi"><span class="ft">${i+1}. ${esc(f)}</span></div>`;
   return `<div class="fi"><span class="ft" dir="auto">${i+1}. ${esc(f.title||'Frame')}</span>${f.do?`<p class="mut" style="margin:2px 0">${esc(f.do)}</p>`:''}${f.text?`<pre dir="rtl">${esc(f.text)}</pre><button class="copy" type="button" data-copyt="${esc(s.id)}|${i}">Copy text</button>`:''}${f.sticker?`<p class="mut" style="margin:2px 0">Sticker: ${esc(f.sticker)}</p>`:''}${f.music?`<p class="mut" style="margin:2px 0">Music: ${esc(f.music)}</p>`:''}${f.tip?`<p class="mut" style="margin:2px 0">Tip: ${esc(f.tip)}</p>`:''}</div>`};
  return `<div class="line"><div class="fr"><button type="button" class="box" role="checkbox" data-story="${esc(s.id)}" aria-checked="${done}" aria-label="Stories done">✓</button>${det('s:'+s.id,`Stories · ${fr.length} frames${done?' · done':''}`,fr.map(one).join(''))}</div></div>`}
-function chip(p){if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
+function chip(p){if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(preStart(p))return '';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
 function weekList(w){
  return `<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
   return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small></span>${chip(p)}</button>`).join('')}).join('')}</div>`}
-function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);
+function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);if(from<START)from.setTime(START);
  return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){
  if(!cur)pickToday();
@@ -523,7 +524,7 @@ function renderStats(){renderSetup();
  const med=H.length?[...H].sort((a,b)=>a.s-b.s)[Math.floor(H.length/2)].s:0,hm=H.length?H[0].s:1;
  $('hooks').innerHTML=H.length?H.map(x=>`<div class="hk${x.s<med*.85?' bad':''}"><span dir="auto">${esc(titleOf(x.p))}</span><span class="track"><i style="width:${x.s/hm*100}%"></i></span><em>${x.s.toFixed(1)}s</em></div>`).join(''):'<p class="mut">Fills in as reels get posted.</p>';
  // done rate, only the video types still in the plan
- const cut=isoD(new Date(Date.now()-28*864e5)),bt={};all.filter(p=>(isPast(p.week,p.day)||p.status)&&p.week>=cut).forEach(p=>{const k=kindOf(p);const b=bt[k]||(bt[k]={n:0,d:0});b.n++;if(p.status==='done')b.d++});
+ const cut=isoD(new Date(Date.now()-28*864e5)),bt={};all.filter(p=>(isPast(p.week,p.day)||p.status)&&p.week>=cut&&!preStart(p)).forEach(p=>{const k=kindOf(p);const b=bt[k]||(bt[k]={n:0,d:0});b.n++;if(p.status==='done')b.d++});
  $('slots').innerHTML=Object.entries(bt).sort((a,b)=>b[1].n-a[1].n).map(([k,b])=>{const q=Math.round(b.d/b.n*100);return `<div class="r"><span>${esc(k)}</span><span class="track"><i style="width:${q}%"></i></span><em>${q}%</em></div>`}).join('')||'<p class="mut">Nothing posted yet.</p>';
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-cl]');if(!b)return;const v=Math.max(0,(+data.clientsBase||0)+ +b.dataset.cl);data.clientsBase=v;renderStats();status('Saving online…');try{await mutate(d=>{d.clientsBase=v},'Clients: '+v);status('Saved online ✓ · '+stamp(),'ok')}catch(err){status('Not saved, check your connection and try again','warn')}});
