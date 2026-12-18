@@ -399,9 +399,12 @@ function pubBox(p){
 <div class="two"><label class="mut">Type<select class="inp" name="ytType">${o('ytType',[['short','Short'],['regularVideo','Normal video']],'short')}</select></label><label class="mut">Who can see it<select class="inp" name="ytPriv">${o('ytPriv',[['public','Public'],['unlisted','Unlisted'],['private','Private']],'public')}</select></label></div>
 <div class="two"><label class="mut">Category<select class="inp" name="ytCat">${o('ytCat',[['17','Sports'],['26','Howto & Style'],['27','Education'],['22','People & Blogs']],'17')}</select></label><label class="mut" style="align-self:end"><input type="checkbox" name="ytNotify"${c('ytNotify')}> Notify subscribers</label></div></fieldset>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="tt"${c('tt')}> TikTok</label></legend>
+<p class="mut" style="margin:0">On TikTok «اكتب كوتش في الكومنتات» becomes «ابعتلي «كوتش» في رسالة». Answer those TikTok messages yourself.</p>
 <label class="mut"><input type="checkbox" name="ttPromo"${c('ttPromo',false)}> Promotes my own coaching (adds "Promotional content")</label></fieldset>
 <button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>Send to the platforms</button><div class="pbar" data-pubbar${pubSt[p.id]&&pubSt[p.id].pct!=null?'':' hidden'}><i style="width:${(pubSt[p.id]&&pubSt[p.id].pct)||0}%"></i></div><p class="mut" data-pubmsg style="margin:0">${esc((pubSt[p.id]&&pubSt[p.id].msg)||'')}</p></form>`}
 const pubSt={};
+// TikTok can't answer comments by itself, so its caption asks for a DM instead
+const ttCap=t=>t.replace(/اكتب(?:لي)?\s*(?:كلمة\s*)?«?كوتش»?\s*في\s*الكومنتات/g,'ابعتلي «كوتش» في رسالة');
 function upPill(){let el=document.getElementById('uppill');const L=Object.values(pubSt).filter(x=>x.busy);
  if(!L.length){if(el)el.remove();return}
  if(!el){el=document.createElement('div');el.id='uppill';el.setAttribute('role','status');document.body.appendChild(el)}
@@ -433,7 +436,7 @@ async function publish(form){
   const jobs=[];
   if(on('ig'))jobs.push(['Instagram',{...base,channelId:BUF.ig,metadata:{instagram:{type:fd.igType,shouldShareToFeed:fd.igType==='reel'?on('igFeed'):fd.igType!=='story',...(fd.igComment&&fd.igType!=='story'?{firstComment:fd.igComment}:{})}}}]);
   if(on('yt'))jobs.push(['YouTube',{...base,channelId:BUF.yt,metadata:{youtube:{title:fd.ytTitle.trim(),categoryId:fd.ytCat,privacy:fd.ytPriv,type:fd.ytType,notifySubscribers:on('ytNotify')}}}]);
-  if(on('tt'))jobs.push(['TikTok',{...base,channelId:BUF.tt,metadata:{tiktok:{isBrandOrganic:on('ttPromo')}}}]);
+  if(on('tt'))jobs.push(['TikTok',{...base,text:ttCap(fd.cap||''),channelId:BUF.tt,metadata:{tiktok:{isBrandOrganic:on('ttPromo')}}}]);
   const ok=[],bad=[],ids=[];
   for(const [n,inp] of jobs){say('Sending to '+n+'…');
    const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({query:'mutation($i:CreatePostInput!){createPost(input:$i){... on PostActionSuccess{post{id}} ... on MutationError{message}}}',variables:{i:inp}})});
