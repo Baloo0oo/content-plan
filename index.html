@@ -419,7 +419,7 @@ function postCard(p,today){
  const lbl=done?'Posted ✓':skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':' (schedule it)'}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
  return `<div class="card post ${done?'done':''}"><div class="lbl"><span class="tag post">POST</span>${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
-<div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}
+<div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${done?'':guideBlock(p)}${!done&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
 <button class="btn${done||skip?' btn2':''}" type="button" data-postopen="${esc(p.id)}" aria-expanded="${postOpen.has(p.id)}">${done||p.tiktok||p.shorts?'Posted ✓ · '+wherePosted(p):skip?'Posted after all':'Posted'}</button>${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':det('pub:'+p.id,p.buf?'Sent to Buffer ✓':'Publish to all platforms',pubBox(p))}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
 const postOpen=new Set();
