@@ -95,6 +95,7 @@ pre{white-space:pre-wrap;font:16px/1.8 Cairo,Inter,sans-serif;background:var(--c
 .d.opt .t{font-weight:400;color:var(--mute)}
 .d.today{background:var(--card2);border-radius:12px;margin:0 -10px;padding-inline:10px;width:calc(100% + 20px)}
 .d.today .day{color:var(--acc)}
+.d:disabled{cursor:default}button[data-mvto]:not(:disabled) .st{color:var(--acc)}button[data-mvto]:not(:disabled):hover{background:var(--card2)}
 .st{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}
 .st.ok{background:#c6ff3d1f;color:var(--acc)}.st.miss{background:#ff6b5e1f;color:var(--warn)}
 .wkbar{display:flex;align-items:center;gap:8px;margin:12px 0 0}
@@ -340,7 +341,8 @@ function scriptBits(p){let h='';
  if(p.source_caption)h+=kv('Source for the caption',esc(p.source_caption));
  return h+ideasBlock(p.onscreen,p.bg_ideas)}
 function ideaInput(p){return `<div><p class="k">Your own idea instead (leave empty to use the suggestion)</p><input class="inp" id="my-${esc(p.id)}" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="${esc(p.topic)}" value="${esc(p.mytopic||'')}"></div>`}
-function moveSelect(p){return `<div><p class="k">Move to another day this week</p><select class="inp" data-move="${esc(p.id)}">${D.map((n,d)=>`<option value="${d}"${d===p.day?' selected':''}>${DL[d]} ${esc(fmt(dayDate(p.week,d)))}</option>`).join('')}</select></div>`}
+function moveSelect(p){return det('mv:'+p.id,'Move to another day this week',`<div class="wk">${D.map((n,d)=>{const here=d===p.day,ps=postsOf(p.week,d).filter(x=>x.id!==p.id);
+ return `<button type="button" class="d${here?' today':''}" data-mvto="${esc(p.id)}|${d}"${here?' disabled aria-current="true"':''}><span class="day">${n}<small>${esc(fmt(dayDate(p.week,d)))}</small></span><span class="t">${ps.length?ps.map(x=>`<span dir="auto" style="display:block">${esc(kindOf(x))}<small>${esc(titleOf(x))} · ${esc(x.time)}</small></span>`).join(''):'<small>Nothing to post</small>'}</span><span class="st">${here?'Here now':'Move here'}</span></button>`}).join('')}</div>`)}
 const BUF={org:'6b193ffe74e84d16a5b0eba3',ig:'6b1d77ef5ead0a865daba269',tt:'6b1940775ead0a865d6bf724',yt:'6b1948cd5ead0a865d6c72c2'},pubFile={},pubD={};
 const pubPref=()=>{try{return JSON.parse(ls.get('pubpref')||'{}')}catch(e){return {}}};
 function pubBox(p){
@@ -461,7 +463,7 @@ function missedCard(p){return `<div class="card warn"><div class="lbl">Not poste
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="back" type="button" data-post="${esc(p.id)}">I did post it</button></div>`}
 function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`;
- if(isBio(p))return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>${esc(DL[p.day])} morning · edit (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
+ if(isBio(p))return `<div class="card film"><div class="lbl"><span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
 function gymCard(w){const nw=wkOf(dayDate(w,7)),L=data.posts.filter(p=>isBio(p)&&((p.week===w&&p.day>3)||(p.week===nw&&p.day<3))).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day));if(!L.length)return '';
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
@@ -679,6 +681,7 @@ document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pub
 document.addEventListener('change',e=>{
  const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
+ const mt=e.target.closest('button[data-mvto]');if(mt&&!mt.disabled){const [id,d]=mt.dataset.mvto.split('|');openSet.delete('mv:'+id);change(id,{day:+d});return}
  const i=e.target.closest('input[data-f]');if(!i)return;const p=byId(i.dataset.id);const v=i.value.trim();if(p&&(p[i.dataset.f]||'')!==v)change(p.id,{[i.dataset.f]:v})});
 function gsi(){if(!window.google||!google.accounts){setTimeout(gsi,300);return}
  google.accounts.id.initialize({client_id:GCLIENT,auto_select:true,callback:async r=>{$('setupmsg').textContent='Signing in…';
