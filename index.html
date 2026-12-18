@@ -588,7 +588,7 @@ async function notifOff(){const reg=await navigator.serviceWorker.ready,sub=awai
 function renderStats(){renderSetup();drawNotif();
  const n=v=>parseInt(String(v||'').replace(/\D/g,''))||0,pc=(a,b)=>b?Math.round((a-b)/b*100):null;
  const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK');
- const dm=x=>x.slice(8,10)+'/'+x.slice(5,7),IG=(()=>{const m=new Map();all.filter(p=>p.ig).forEach(p=>m.set(p.ig.id,{r:p.ig,t:titleOf(p)}));Object.values(data.igOther||{}).forEach(r=>{if(!m.has(r.id))m.set(r.id,{r,t:r.cap})});return [...m.values()].filter(x=>x.r.posted).map(x=>({r:x.r,t:x.t||'Reel (no caption)'}))})();
+ const dm=x=>x.slice(8,10)+'/'+x.slice(5,7),IG=(()=>{const m=new Map();all.filter(p=>p.ig).forEach(p=>m.set(p.ig.id,{r:p.ig,t:titleOf(p)}));Object.values(data.igOther||{}).forEach(r=>{if(!m.has(r.id))m.set(r.id,{r,t:r.cap})});return [...m.values()].filter(x=>x.r.posted).map(x=>({r:x.r,t:x.t||'Reel from '+dm(x.r.posted)}))})();
  const rl=(x,v)=>{const u=safeUrl(x.r.url);return `<div class="rl"><span class="t"><span dir="auto">${esc(x.t)}</span><span class="d">${dm(x.r.posted)}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">open the reel</a>`:''}</span></span><b>${v}</b></div>`};
  const top=IG.map(x=>({...x,sc:n(x.r.saves)+n(x.r.shares)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,5);
  $('toplist').innerHTML=(top.length?top.map(x=>rl(x,x.sc)).join(''):'<p class="mut">Fills in as reels get posted.</p>')+'<p class="note"><b>How to read this:</b> your own Instagram reels from the last 4 weeks, by saves + shares, the posts people keep and send on. Names are your captions.</p>';
