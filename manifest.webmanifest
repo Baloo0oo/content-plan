@@ -1,6 +1,6 @@
 {
   "name": "BA10 Content Planner",
-  "short_name": "BA10 Planner",
+  "short_name": "BA10 Content Planner",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
