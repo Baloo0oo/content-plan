@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
+.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -396,22 +396,29 @@ function pubBox(p){
 <div class="two"><label class="mut">Category<select class="inp" name="ytCat">${o('ytCat',[['17','Sports'],['26','Howto & Style'],['27','Education'],['22','People & Blogs']],'17')}</select></label><label class="mut" style="align-self:end"><input type="checkbox" name="ytNotify"${c('ytNotify')}> Notify subscribers</label></div></fieldset>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="tt"${c('tt')}> TikTok</label></legend>
 <label class="mut"><input type="checkbox" name="ttPromo"${c('ttPromo',false)}> Promotes my own coaching (adds "Promotional content")</label></fieldset>
-<button class="btn" type="submit">Send to the platforms</button><p class="mut" data-pubmsg style="margin:0"></p></form>`}
+<button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>Send to the platforms</button><div class="pbar" data-pubbar${pubSt[p.id]&&pubSt[p.id].pct!=null?'':' hidden'}><i style="width:${(pubSt[p.id]&&pubSt[p.id].pct)||0}%"></i></div><p class="mut" data-pubmsg style="margin:0">${esc((pubSt[p.id]&&pubSt[p.id].msg)||'')}</p></form>`}
+const pubSt={};
+function pubUI(id){const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
+ f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;
+ const b=f.querySelector('[data-pubbar]');b.hidden=st.pct==null;b.firstChild.style.width=(st.pct||0)+'%'}
+function upXHR(url,H,file,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
+ x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>ok({status:x.status,ok:x.status>=200&&x.status<300,text:x.responseText});
+ x.onerror=()=>no(new Error('Upload stopped: the connection dropped. Check the internet and send again.'));x.send(file)})}
 async function publish(form){
- const id=form.dataset.pub,p=byId(id),f=pubFile[id],fd=Object.fromEntries(new FormData(form)),msg=form.querySelector('[data-pubmsg]'),btn=form.querySelector('button[type=submit]');
- const say=t=>{msg.textContent=t};const on=k=>!!fd[k];
+ const id=form.dataset.pub,p=byId(id),f=pubFile[id],fd=Object.fromEntries(new FormData(form));
+ if(pubSt[id]&&pubSt[id].busy)return;pubSt[id]={};const st=pubSt[id],say=t=>{st.msg=t;pubUI(id)};const on=k=>!!fd[k];
  if(!f)return say('Choose the video first.');if(f.size>100*1048576)return say('That video is over 100 MB. Export it smaller and try again.');
  if(!on('ig')&&!on('yt')&&!on('tt'))return say('Tick at least one platform.');
  if(on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle)))return say('YouTube needs a title without < or >.');
  if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
  let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
  ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
- btn.disabled=true;const H={'Authorization':'Bearer '+key};
+ st.busy=true;pubUI(id);const H={'Authorization':'Bearer '+key};
  try{
-  say('Uploading the video… keep this page open.');
+  const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
   const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
-  const u=await fetch(AUTH+'/buffer/upload?name='+encodeURIComponent('ba10-'+id+ext)+'&org='+BUF.org,{method:'POST',headers:H,body:f});
-  const ut=await u.text();if(u.status===401){key=null;ls.del('ba10s');show(false);return}
+  const u=await upXHR(AUTH+'/buffer/upload?name='+encodeURIComponent('ba10-'+id+ext)+'&org='+BUF.org,H,f,q=>{st.pct=Math.round(q*100);say(st.pct<100?'Uploading '+st.pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')});
+  const ut=u.text;st.pct=100;if(u.status===401){key=null;ls.del('ba10s');show(false);return}
   let a={};try{a=JSON.parse(ut)}catch(e){}if(!u.ok||!a.id)throw new Error('Upload failed ('+u.status+'). '+ut.slice(0,160));
   const base={text:fd.cap||'',schedulingType:'automatic',mode:at?'customScheduled':'shareNow',assets:[{video:{id:a.id}}],...(at?{dueAt:at}:{})};
   const jobs=[];
@@ -425,9 +432,9 @@ async function publish(form){
    if(c&&c.post){ok.push(n);ids.push(c.post.id)}else bad.push(n+': '+((c&&c.message)||(j.errors&&j.errors[0]&&j.errors[0].message)||'error '+r.status))}
   if(ok.length){delete pubFile[id];delete pubD[id];
    change(id,{buf:{to:ok,ids,at},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
-  say(bad.length?(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.join(' · '):'Done ✓');
- }catch(e){say(String(e.message||e))}
- btn.disabled=false;
+  st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
+ }catch(e){st.pct=null;say('⚠ '+String(e.message||e))}
+ st.busy=false;pubUI(id);
 }
 let syncing=false;
 async function bufSync(){
