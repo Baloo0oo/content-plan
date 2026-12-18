@@ -351,7 +351,8 @@ function pubBox(p){
    return `<p style="margin:0">${esc(n)}: ${x.s==='sending'?'posting now…':'scheduled'}</p>`}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. Posted updates by itself once Buffer posts it.</p>${rows}`}
  const d={...pubPref(),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
- const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(d.time||'14:00'),f=pubFile[p.id];
+ const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
+ const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
 <label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB</p>`:''}
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
