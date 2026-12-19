@@ -161,7 +161,7 @@ pre{white-space:pre-wrap;font:16px/1.8 Cairo,Inter,sans-serif;background:var(--c
 .up{color:var(--good);font-size:13px;font-weight:600}.dn{color:var(--warn);font-size:13px;font-weight:600}
 .tt{width:100%;border-collapse:collapse;font-size:14px}.tt th{color:var(--mute);font-weight:600;text-align:end;padding:6px 4px}.tt th:first-child,.tt td:first-child{text-align:start}
 .tt td{padding:8px 4px;border-top:1px solid var(--line);text-align:end}.tt td.hi{color:var(--acc);font-weight:600}
-.hk{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:2px 10px;align-items:center;font-size:15px;padding:10px 0;min-height:44px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}.hk:last-of-type{border-bottom:0}.hk .hn{grid-column:1/-1;line-height:1.45;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}.hk .hd{grid-column:1/-1;font-size:13px;color:var(--mute);margin-bottom:4px}.hk .hd u{color:var(--acc);text-decoration:none}.hk em{font-style:normal;text-align:end;font-weight:600}.hk.bad em{color:var(--warn)}.hk.bad .track i{background:var(--warn)}
+.hk{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:2px 10px;align-items:center;font-size:15px;padding:10px 0;min-height:44px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}.hk:last-of-type{border-bottom:0}.hk .hn{grid-column:1/-1;line-height:1.45;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}.hk .hd{grid-column:1/-1;font-size:13px;color:var(--mute);margin-bottom:4px}.hk .hd u{color:var(--acc);text-decoration:none}.hk em{font-style:normal;text-align:end;font-weight:600}.hk.bad em{color:var(--warn)}.hk.bad .track i{background:var(--warn)}
 details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px 0}
 .side{display:none}
 @media(min-width:900px){
@@ -271,7 +271,7 @@ window.splashDone=end;setTimeout(end,12000)})();
 <li>No steroids, politics, religion, or medical/injury advice</li>
 <li>Never name a coach, or a Reddit user</li>
 <li>TikTok: upload the original file</li></ul></div>
-<div class="card"><h3>Profile and funnel setup</h3><div id="setuplist"></div></div>
+<div class="card"><h3>WhatsApp links</h3><p class="mut" style="margin:0 0 8px">Open a chat with the message already written. Use the story one on link stickers.</p><div id="walist"></div></div>
 </details>
 <div class="card dev"><h3>This device</h3><p class="sub">Notifications</p><div id="notif"></div>
 <div class="devrow"><div><p class="sub" style="margin:0 0 2px">Planner sign-in</p><span class="mut">Signs out this device only. Your other devices stay signed in.</span></div><button class="btn btn2 danger" type="button" id="forget">Sign out</button></div></div>
@@ -672,17 +672,7 @@ function render(){
  document.querySelectorAll('.slides[data-bg]').forEach(box=>{const d=box.closest('details');if(d&&d.open)loadBg(box)});
 }
 const DMTEXT='أهلًا 👋 أيوه عندي أونلاين كوتشينج. كل التفاصيل على الموقع: www.ba10.online\nولو حابب تبدأ، املا الفورم هناك.';
-const SETUP=[
- ['wa','Pre-filled WhatsApp links','One per channel: people who message first start with their goal already written (copy below)'],
- ['bio','Bio','«بقولك ليه، مش بس إزاي · بيوميكانيكس · أونلاين كوتشينج ⬇️» + your link'],
- ['pins','Pin 3 posts','Your best Iron Mechanics reel, your best Real result, a Form check'],
- ['highlights','Highlights','كوتشينج · نتايج · فورم تشيك · أسئلتكم (covers below)'],
- ['dm','DM keyword «كوتش»','When someone comments «كوتش», reply once with this text (saved reply). Copy below'],
- ['youtube','YouTube channel for Shorts','Same handle; upload every reel that beats your average'],
- ['tiktok','TikTok','All reels'],
- ['covers','Series covers','One cover style per series name so the grid shows the series'],
-];
-function renderSetup(){const s=data.setup||{};$('setuplist').innerHTML=SETUP.map(([k,l,h])=>`<div class="fi"><div style="display:flex;gap:12px;align-items:flex-start"><button type="button" class="box" role="checkbox" data-setup="${k}" aria-checked="${!!s[k]}" aria-label="${esc(l)}">✓</button><span class="ft">${esc(l)}<br><span class="mut" dir="auto" style="font-weight:400">${esc(h)}</span></span></div>${k==='highlights'&&data.highlightCovers?det('hl','Highlight covers',bgBlock(data.highlightCovers,'Covers')):''}${k==='wa'?det('walinks','Copy a link',(data.waLinks||[]).map(w=>`<div><p class="k">${esc(w.label)}</p><pre dir="rtl">${esc(w.text)}</pre><button class="copy" type="button" data-copywa="${esc(w.key)}">Copy link</button></div>`).join('')):''}${k==='dm'?det('dmtext','The DM reply text',`<pre dir="rtl">${esc(DMTEXT)}</pre><button class="copy" type="button" data-copydm="1">Copy</button>`):''}</div>`).join('')}
+function renderWa(){$('walist').innerHTML=(data.waLinks||[]).map(w=>`<div><p class="k">${esc(w.label)}</p><pre dir="rtl">${esc(w.text)}</pre><button class="copy" type="button" data-copywa="${esc(w.key)}">Copy link</button></div>`).join('')}
 
 // push notifications: this device subscribes; the PC (notify.py) sends, e.g. when the viral check adds ideas
 const VAPID='BJ1svgtP-fct3rJByu8NWnxcbH4k-QevT6JHvRxWh_W0-4KYsBTbedbSQ2fx3JlSnkIfqaGVybvSdW8s97ODiAA';
@@ -704,7 +694,7 @@ async function notifOn(){const reg=await navigator.serviceWorker.ready;if(await 
  await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint);d.pushSubs.push({endpoint:j.endpoint,keys:j.keys,device:dev,added:new Date().toISOString().slice(0,10)})},'Notifications on: '+dev);
  status('Saved online ✓ · '+stamp(),'ok');drawNotif()}
 async function notifOff(){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){const e=sub.endpoint;await sub.unsubscribe();await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==e)},'Notifications off')}drawNotif()}
-function renderStats(){renderSetup();drawNotif();
+function renderStats(){renderWa();drawNotif();
  const n=v=>parseInt(String(v||'').replace(/\D/g,''))||0,pc=(a,b)=>b?Math.round((a-b)/b*100):null;
  const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK');
  const dm=x=>x.slice(8,10)+'/'+x.slice(5,7),IG=(()=>{const m=new Map();all.filter(p=>p.ig).forEach(p=>m.set(p.ig.id,{r:p.ig,t:titleOf(p)}));Object.values(data.igOther||{}).forEach(r=>{if(!m.has(r.id))m.set(r.id,{r,t:r.cap})});return [...m.values()].filter(x=>x.r.posted).map(x=>({r:x.r,t:x.t||'Reel from '+dm(x.r.posted)}))})();
@@ -748,7 +738,7 @@ function renderStats(){renderSetup();drawNotif();
  // 6. hook check
  const since=isoD(new Date(Date.now()-14*864e5)),H=IG.filter(x=>x.r.watch_ms&&x.r.posted.slice(0,10)>=since).map(x=>({...x,s:x.r.watch_ms/1000})).sort((a,b)=>b.s-a.s);
  const med=H.length?[...H].sort((a,b)=>a.s-b.s)[Math.floor(H.length/2)].s:0,hm=H.length?H[0].s:1;
- $('hooks').innerHTML=(H.length?H.map(x=>{const u=safeUrl(x.r.url),g=u?'a':'div';return `<${g} class="hk${x.s<med*.85?' bad':''}"${u?` href="${esc(u)}" target="_blank" rel="noopener"`:''}><span class="hn" dir="auto">${esc(x.t)}</span><span class="hd">${dm(x.r.posted)}${u?' · <u>open the reel</u>':''}</span><span class="track"><i style="width:${x.s/hm*100}%"></i></span><em>${x.s.toFixed(1)}s</em></${g}>`}).join(''):'<p class="mut">Fills in as reels get posted.</p>')+'<p class="note"><b>How to read this:</b> your own Instagram reels from the last 2 weeks, by how long people watch on average. <b>Red</b> = under your usual, so that hook lost people early.</p>';
+ $('hooks').innerHTML=(H.length?`<p style="margin:0 0 4px">How many seconds people watch each reel before they leave, on average. Your usual: <b>${med.toFixed(0)} seconds</b>.</p>`+H.map(x=>{const u=safeUrl(x.r.url),g=u?'a':'div';return `<${g} class="hk${x.s<med*.85?' bad':''}"${u?` href="${esc(u)}" target="_blank" rel="noopener"`:''}><span class="hn" dir="auto">${esc(x.t)}</span><span class="hd">${dm(x.r.posted)}${u?' · <u>open the reel</u>':''}${x.s<med*.85?' · <span style="color:var(--warn)">below your usual</span>':''}</span><span class="track"><i style="width:${x.s/hm*100}%"></i></span><em>${x.s.toFixed(0)} sec</em></${g}>`}).join(''):'<p class="mut">Fills in as reels get posted.</p>')+'<p class="note"><b>How to read this:</b> your reels from the last 2 weeks, longest watched first. The bar compares each reel with the one at the top. <b>Red</b> = people left clearly sooner than usual, so look at its first 3 seconds. A long video can get more seconds just because it is longer, so compare reels of similar length. The name is the start of your caption or the planner’s title.</p>';
  // done rate, only the video types still in the plan
  const cut=isoD(new Date(Date.now()-28*864e5)),bt={};all.filter(p=>(isPast(p.week,p.day)||p.status)&&p.week>=cut&&!preStart(p)).forEach(p=>{const k=kindOf(p);const b=bt[k]||(bt[k]={n:0,d:0});b.n++;if(p.status==='done')b.d++});
  $('slots').innerHTML=Object.entries(bt).sort((a,b)=>b[1].n-a[1].n).map(([k,b])=>{const q=Math.round(b.d/b.n*100);return `<div class="r"><span>${esc(k)}</span><span class="track"><i style="width:${q}%"></i></span><em>${q}%</em></div>`}).join('')||'<p class="mut">Nothing posted yet.</p>';
@@ -852,7 +842,6 @@ document.addEventListener('click',async e=>{
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
  const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,f==='ig'?{status:p.status==='done'?'':'done'}:{[f]:!p[f]});return}
  const ta=e.target.closest('button[data-task]');if(ta){const p=byId(ta.dataset.task);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
- const st=e.target.closest('button[data-setup]');if(st){const k=st.dataset.setup;try{await mutate(d=>{d.setup=d.setup||{};d.setup[k]=!d.setup[k]},'Setup: '+k);status('Saved online ✓','ok')}catch(err){status('Not saved, try again','warn')}return}
  const ri=e.target.closest('button[data-rimp]');if(ri){const r=(data.reddit||{})[ri.dataset.rimp];if(r)saveTopic(d=>{d.topics=d.topics||[];if(!d.topics.some(x=>x.url===r.url))d.topics.unshift({id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10),sub:subOf(r.sub||''),url:r.url||'',topic:r.topic,angle:r.angle||''})},'Reddit topic: '+r.topic.slice(0,60));return}
  const rd=e.target.closest('button[data-rdel]');if(rd){if(confirm('Delete this Reddit topic?'))saveTopic(d=>{d.topics=(d.topics||[]).filter(x=>x.id!==rd.dataset.rdel)},'Reddit topic deleted');return}
  const sb=e.target.closest('button[data-savebg]');if(sb){const [key,n,ext0]=sb.dataset.savebg.split('|');const ext=ext0||'png';const files=[];for(let i=1;i<=+n;i++){const b=blobs['bg:'+key+'/'+i];if(!b){sb.nextElementSibling.textContent='Wait until all the covers have loaded, then tap again.';return}files.push(new File([b],`${key}-bg-${String(i).padStart(2,'0')}.${ext}`,{type:ext==='png'?'image/png':'image/jpeg'}))}shareOrZip(files,key+'-covers',sb.nextElementSibling);return}
