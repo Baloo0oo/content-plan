@@ -64,6 +64,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 .btn{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:var(--accink);font:600 16px Inter,Cairo,sans-serif;cursor:pointer;transition:transform .12s cubic-bezier(.2,.8,.2,1)}
 .btn:active{transform:scale(.98)}
 .btn2{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.ckb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ckb .btn{display:flex;align-items:center;justify-content:center;flex:1 1 auto;width:auto;min-height:44px;padding:0 14px;font-size:14px;text-decoration:none;white-space:nowrap}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row2 .btn{font-size:15px;line-height:1.2}
 details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
@@ -550,6 +551,13 @@ function jobsCard(w,d){const T=tasksOf(w,d);const [pw,pd]=prevDay(w,d);const Y=p
  const IG=igDay(pw,pd);
  const log=logOn?Y.map(p=>p.ig?`<div class="fi"><span class="ft">Yesterday's reel, from Instagram</span><p class="mut" style="margin:2px 0 6px" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}</p>${igGrid(p.ig,IG,p)}${ytLine(p)}${ttLine(p)}${fbLine(p)}</div>`:(p.status==='done'?`<div class="fi"><span class="ft">Yesterday's reel</span><p class="mut" style="margin:2px 0 0" dir="auto">${esc(kindOf(p))}: ${esc(titleOf(p))}<br>Its numbers come in on their own at 7 AM. Nothing to do.</p></div>`:'')).join(''):'';
  return `<div class="card"><div class="lbl">Quick jobs today</div>${T.map(task).join('')}${log}</div>`}
+const PORTAL='https://ba10portal.vercel.app/coach#client=';
+const ckKey=x=>x.id+'|'+x.due;
+function ckCard(){const L=data.checkins||[],er=data.ckErr&&Date.now()-new Date(data.ckErr)>36e5;if(!L.length&&!er)return '';
+ const today=isoD(new Date()),rank=x=>x.rev?2:x.sub?0:1;
+ const row=x=>{const go=(v,l,c)=>`<a class="btn ${c||'btn2'}" href="${PORTAL+encodeURIComponent(x.id)}&view=${v}" target="_blank" rel="noopener">${l}</a>`,when=x.due===today?'today':'was due '+new Date(x.due+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'});
+  return `<div class="fi"${x.rev?' style="opacity:.55"':''}><div style="display:flex;gap:12px;align-items:center"><button type="button" class="box" role="checkbox" data-ck="${esc(ckKey(x))}" aria-checked="${!!x.rev}" aria-label="${esc(x.n)} reviewed">✓</button><span class="ft" dir="auto" style="flex:1;text-align:left">${esc(x.n||'Client')}</span><span class="st ${x.rev||x.sub?'ok':''}">${x.rev?'Reviewed':x.sub?'Form sent':'Not sent yet'}</span></div>${x.rev?'':`<p class="mut" style="margin:4px 0 0">Check-in ${esc(when)}</p><div class="ckb">${x.sub?go('checkins','Form','btn1')+go('results','Results')+go('account','Account'):go('whatsapp','WhatsApp','btn1')+go('results','Results')+go('account','Account')}</div>`}</div>`};
+ return `<div class="card"><div class="lbl">Client check-ins</div>${[...L].sort((a,b)=>rank(a)-rank(b)).map(row).join('')}${er?`<p class="mut" style="margin:6px 0 0">Can't reach the BA10 app right now, so this list may be old.</p>`:''}</div>`}
 function missedCard(p){return `<div class="card warn"><div class="lbl">Not posted · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span></div>
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="back" type="button" data-post="${esc(p.id)}">I did post it</button></div>`}
@@ -608,10 +616,11 @@ function render(){
  const toPost=ps.filter(p=>!p.status&&!p.optional).length,toFilm=tm.filter(p=>!isBio(p)&&!p.optional).length;
  $('back').hidden=tab!=='today'||td;
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?'':' · not today'}`;
- const parts=[];if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
+ const parts=[],toCk=td?(data.checkins||[]).filter(x=>x.sub&&!x.rev).length:0;if(toCk)parts.push(`${toCk} check-in${toCk>1?'s':''}`);if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
  $('htitle').textContent=tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
  let h='';
  const s=storyOf(cur,sel),sec=t=>`<h2 class="sec">${t}</h2>`;
+ if(td)h+=ckCard();
  if(ps.length||s)h+=sec('Today, in order')+dayOrder(ps,s,td);
  h+=jobsCard(cur,sel);
  if(td){const m=missedList();h+=m.slice(0,3).map(missedCard).join('')+(m.length>3?`<p class="mut">${m.length-3} more not ticked: see the Week tab.</p>`:'')}
@@ -800,6 +809,8 @@ document.addEventListener('click',async e=>{
  const fa=e.target.closest('button[data-fall]');if(fa){const [sid,l]=fa.dataset.fall.split('|'),I=l.split(',').map(Number),p=byId(sid);if(p){const L=new Set(p.framesDone||[]),on=I.every(i=>L.has(i));I.forEach(i=>on?L.delete(i):L.add(i));const arr=[...L].sort((a,b)=>a-b);const S=new Set(p.framesSkip||[]);change(p.id,{framesDone:arr,status:(p.frames||[]).every((_,i)=>L.has(i)||S.has(i))?(arr.length?'done':'missed'):''})}return}
  const fsk=e.target.closest('button[data-fskip]');if(fsk){const [sid,l]=fsk.dataset.fskip.split('|'),I=l.split(',').map(Number),p=byId(sid);if(p){const S=new Set(p.framesSkip||[]),on=I.every(i=>S.has(i));I.forEach(i=>on?S.delete(i):S.add(i));const arr=[...S].sort((a,b)=>a-b),D=new Set(p.framesDone||[]),n=(p.frames||[]).length,fin=[...Array(n).keys()].every(i=>D.has(i)||S.has(i));change(p.id,{framesSkip:arr,status:fin?(D.size?'done':'missed'):(p.status==='missed'?'':p.status==='done'&&!fin?'':p.status)})}return}
  const bok=e.target.closest('button[data-bufok]');if(bok){const [pid,bid,svc]=bok.dataset.bufok.split('|'),p=byId(pid);if(p&&p.buf){const st={...(p.buf.st||{}),[bid]:{...((p.buf.st||{})[bid]||{}),s:'sent',svc,manual:true}},fin=p.buf.ids.every(i=>st[i]&&(st[i].s==='sent'||st[i].s==='error')),f=svc==='tiktok'?{tiktok:true}:svc==='youtube'?{shorts:true}:svc==='instagram'?{status:'done'}:{};change(pid,{...f,buf:{...p.buf,st,...(fin?{synced:true}:{})}})}return}
+ const ckb=e.target.closest('button[data-ck]');if(ckb){const k=ckb.dataset.ck,on=ckb.getAttribute('aria-checked')!=='true',set=d=>{const x=(d.checkins||[]).find(x=>ckKey(x)===k);if(!x)return;x.rev=on;(d.ckTick=d.ckTick||{})[k]={id:x.id,due:x.due,on}};set(data);render();
+  status('Saving online…');mutate(set,'Check-in '+(on?'reviewed':'reopened')).then(()=>status('Saved online ✓ · '+stamp(),'ok')).catch(()=>{status('Not saved, check your connection and try again','warn');load()});return}
  const ssk=e.target.closest('button[data-sskip]');if(ssk){const p=byId(ssk.dataset.sskip);if(p)change(p.id,{status:p.status==='missed'?'':'missed'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
