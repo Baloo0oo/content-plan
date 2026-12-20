@@ -264,6 +264,7 @@ window.splashDone=end;setTimeout(end,12000)})();
 <section class="view" id="v-stats" hidden><div class="grid2">
 <div><div class="goal" id="goal"></div>
 <div class="card"><h3>Funnel, last 7 days</h3><div id="funnel"></div></div>
+<div class="card"><h3>Which platform brings clients</h3><div id="srcs"></div></div>
 <div class="card"><h3>What to make more of</h3><div id="types"></div></div></div>
 <div><div class="card"><h3>Followers</h3><div id="growth"></div></div>
 <div class="card"><h3>Hook check <span class="tag">Instagram</span></h3><div id="hooks"></div></div>
@@ -717,7 +718,20 @@ async function notifOn(){const reg=await navigator.serviceWorker.ready;if(await 
  await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint);d.pushSubs.push({endpoint:j.endpoint,keys:j.keys,device:dev,added:new Date().toISOString().slice(0,10)})},'Notifications on: '+dev);
  status('Saved online ✓ · '+stamp(),'ok');drawNotif()}
 async function notifOff(){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){const e=sub.endpoint;await sub.unsubscribe();await mutate(d=>{d.pushSubs=(d.pushSubs||[]).filter(x=>x.endpoint!==e)},'Notifications off')}drawNotif()}
-function renderStats(){renderWa();drawNotif();
+const SP={ig:'Instagram',fb:'Facebook',tt:'TikTok',yt:'YouTube'},SPL={bio:'bio',dm:'auto-reply message',story:'story',comment:'comment reply',desc:'description'};
+const MYLINKS=[['ig-bio','Instagram bio'],['ig-story','Instagram story sticker'],['fb-bio','Facebook page'],['tt-bio','TikTok bio'],['yt-bio','YouTube channel']];
+function renderSrc(){const S=data.sources||{},by=S.by||{},z=()=>({v:0,w:0,f:0,p:0}),T={ig:z(),fb:z(),tt:z(),yt:z(),other:z()};
+ Object.entries(by).forEach(([s,x])=>{const k=s.split('-')[0],t=T[k]||T.other;for(const f in t)t[f]+=+x[f]||0});
+ const R=Object.entries(T).filter(([k,t])=>k!=='other'||t.v+t.w+t.f),main=R.filter(([k])=>k!=='other'),f=['p','f','v'].find(f=>main.some(([,t])=>t[f])),hi=f?Math.max(...main.map(([,t])=>t[f])):0,win=f?main.filter(([,t])=>t[f]===hi):[];
+ const what={p:['paying client','paying clients'],f:['form','forms'],v:['visit','visits']}[f],L=Object.entries(by).filter(([s])=>s.includes('-')).sort((a,b)=>b[1].p-a[1].p||b[1].f-a[1].f||b[1].v-a[1].v);
+ const start=S.since?fmt(new Date(S.since+'T12:00:00')):'';
+ $('srcs').innerHTML=`<p style="margin:0 0 8px">${win.length===1?`<b>${SP[win[0][0]]}</b> is first: ${hi} ${what[hi===1?0:1]}${start?` since ${start}`:''}.`:win.length?`${win.map(([k])=>SP[k]).join(' and ')} are level: ${hi} ${what[hi===1?0:1]} each.`:'Counting starts with the first visitor.'}</p>`
+ +`<table class="tt"><tr><th>Platform</th><th>Visits</th><th>WhatsApp</th><th>Forms</th><th>Clients</th></tr>${R.map(([k,t])=>`<tr><td>${SP[k]||'Other'}</td>${['v','w','f','p'].map(c=>`<td class="${k!=='other'&&t[c]&&t[c]===Math.max(...main.map(([,x])=>x[c]))?'hi':''}">${k1(t[c])}</td>`).join('')}</tr>`).join('')}</table>`
+ +(L.length?`<p class="k" style="margin:14px 0 2px">By link</p>`+L.map(([s,x])=>{const [a,b]=s.split('-');return `<div class="fs"><div>${SP[a]||'Other'} ${SPL[b]||''}</div><div class="mut" style="font-size:13px">${[[x.v,'visit'],[x.f,'form'],[x.p,'client']].map(([c,w])=>c+' '+w+(c===1?'':'s')).join(' · ')}</div></div>`}).join(''):'')
+ +`<details style="margin-top:12px"><summary>Your links, one for each place</summary>${MYLINKS.map(([s,l])=>`<div class="devrow"><span>${l}</span><button class="copy" type="button" data-copyurl="https://www.ba10.online/?s=${s}" aria-label="Copy the link for ${l}">Copy link</button></div>`).join('')}</details>`
+ +`<p class="note"><b>How to read this:</b> Visits = people who opened your website, once a day each. WhatsApp = tapped a WhatsApp button there. Clients = filled the form and paid. A form counts for the last platform that person came from. Other = typed the address, Google, or a link you sent yourself.</p>`}
+
+function renderStats(){renderWa();renderSrc();drawNotif();
  const n=v=>parseInt(String(v||'').replace(/\D/g,''))||0,pc=(a,b)=>b?Math.round((a-b)/b*100):null;
  const all=data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK');
  const dm=x=>x.slice(8,10)+'/'+x.slice(5,7),IG=(()=>{const m=new Map();all.filter(p=>p.ig).forEach(p=>m.set(p.ig.id,{r:p.ig,t:titleOf(p)}));Object.values(data.igOther||{}).forEach(r=>{if(!m.has(r.id))m.set(r.id,{r,t:r.cap})});return [...m.values()].filter(x=>x.r.posted).map(x=>({r:x.r,t:x.t||'Reel from '+dm(x.r.posted)}))})();
@@ -872,6 +886,7 @@ document.addEventListener('click',async e=>{
  const cct=e.target.closest('button[data-copycta]');if(cct){copyBtn(cct,(byId(cct.dataset.copycta)||{}).cta);return}
  const rad=e.target.closest('button[data-resadd]');if(rad){const s=(res||[]).find(x=>x.id===rad.dataset.resadd),i=[...document.querySelectorAll('input[data-resdate]')].find(x=>x.dataset.resdate===rad.dataset.resadd);if(s&&i&&i.value)addResearch(s,i.value);return}
  const crs=e.target.closest('button[data-copyres]');if(crs){const s=(res||[]).find(x=>x.id===crs.dataset.rid);copyBtn(crs,s&&s[crs.dataset.copyres]);return}
+ const cu=e.target.closest('button[data-copyurl]');if(cu){copyBtn(cu,cu.dataset.copyurl);return}
  const cwa=e.target.closest('button[data-copywa]');if(cwa){const w=(data.waLinks||[]).find(x=>x.key===cwa.dataset.copywa);copyBtn(cwa,w&&w.url);return}
  const mt=e.target.closest('button[data-mvto]');if(mt&&!mt.disabled){const [id,w,d]=mt.dataset.mvto.split('|');openSet.delete('mv:'+id);delete mvOff[id];change(id,{week:w,day:+d});return}
  const mw=e.target.closest('button[data-mvwk]');if(mw){const [id,o]=mw.dataset.mvwk.split('|');mvOff[id]=+o;render();return}
