@@ -614,6 +614,10 @@ let pvFrom=null;
 function pvOpen(id,view,name,btn){const v=$('pv'),f=$('pvf'),u=PORTAL+'#client='+encodeURIComponent(id)+'&view='+view;pvFrom=btn;$('pvt').textContent=name||'Coach portal';$('pvx').href=u;
  if(f.dataset.on)f.contentWindow.location.replace(u);else{f.dataset.on=1;$('pvl').hidden=false;f.onload=()=>{$('pvl').hidden=true};f.src=u}
  v.hidden=false;document.documentElement.classList.add('pvo');$('pvb').focus()}
+// the portal asks who is here; the planner's own sign-in answers, so no second Google window
+addEventListener('message',async e=>{const w=$('pvf').contentWindow,o=new URL(PORTAL).origin;if(e.origin!==o||e.source!==w||!e.data||e.data.ba10!=='portal-signin'||!key)return;
+ let t=null;try{const r=await fetch(AUTH+'/portal-ticket',{method:'POST',headers:{'Authorization':'Bearer '+key}});if(r.ok)t=(await r.json()).ticket}catch(x){}
+ w.postMessage({ba10:'portal-ticket',ticket:t},o)});
 function pvClose(){$('pv').hidden=true;document.documentElement.classList.remove('pvo');if(pvFrom&&pvFrom.isConnected)pvFrom.focus()}
 $('pvb').addEventListener('click',pvClose);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pv').hidden)pvClose()});
 const ckKey=x=>x.id+'|'+x.due;
