@@ -432,7 +432,7 @@ function pubBox(p){
    if(p.buf.at&&new Date(p.buf.at)>Date.now())return bar(15,'','Waiting for its time');
    if(!x||x.s!=='sending')return bar(30,'run','Sent to Buffer…');
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
-  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}`}
+  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${pubSt[p.id]&&/^⚠/.test(pubSt[p.id].msg||'')?`<p class="mut" role="alert" style="margin:8px 0 0">${esc(pubSt[p.id].msg)}</p>`:''}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
  const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
@@ -463,9 +463,31 @@ addEventListener('beforeunload',e=>{if(Object.values(pubSt).some(x=>x.busy)){e.p
 function pubUI(id){upPill();const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
  f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;
  const b=f.querySelector('[data-pubbar]');b.hidden=st.pct==null;b.firstChild.style.width=(st.pct||0)+'%'}
-function upXHR(url,H,file,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
- x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>ok({status:x.status,ok:x.status>=200&&x.status<300,text:x.responseText});
- x.onerror=()=>no(new Error('Upload stopped: the connection dropped. Check the internet and send again.'));x.send(file)})}
+// The video goes up in 4 MB pieces. A dropped or stuck piece is sent again from where Buffer says it stopped; the place is remembered, so a reload or "send again" carries on.
+const UP_PIECE=4*1048576,wait=ms=>new Promise(ok=>{const t=setTimeout(ok,ms);addEventListener('online',()=>{clearTimeout(t);ok()},{once:true})});
+function upXHR(url,H,body,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();let t;const live=()=>{clearTimeout(t);t=setTimeout(()=>x.abort(),45000)};x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
+ x.upload.onprogress=e=>{live();if(e.lengthComputable&&onp)onp(e.loaded)};x.onload=()=>{clearTimeout(t);let j={};try{j=JSON.parse(x.responseText)}catch(e){}ok({status:x.status,j,text:x.responseText})};
+ x.onerror=x.onabort=()=>{clearTimeout(t);no(new Error('drop'))};live();x.send(body||null)})}
+async function upVideo(f,name,H,onp,onwait){
+ const fk=[name,f.size,f.lastModified].join('|'),save=()=>ls.set('upres',JSON.stringify(u));let u={};try{u=JSON.parse(ls.get('upres')||'{}')}catch(e){}
+ if(u.fk!==fk)u={fk};if(u.id)return u.id;
+ let off=null,last=Date.now(),n=0,fresh=0;const q=(s,p)=>AUTH+'/buffer/up/'+s+'?'+new URLSearchParams(p);
+ const lock=await(navigator.wakeLock?navigator.wakeLock.request('screen').catch(()=>null):null);
+ try{for(;;){let a;
+  try{
+   if(!u.ticket){a=await upXHR(q('new',{name,org:BUF.org,size:f.size}),H);if(a.j.ticket){u={fk,ticket:a.j.ticket};save();off=0;last=Date.now();continue}}
+   else if(off===null||off>=f.size){a=await upXHR(q('at',{ticket:u.ticket}),H);
+    if(a.status===200&&a.j.offset!=null){off=a.j.offset;if(off<f.size)continue;if(++fresh>2)throw new Error('Buffer received the video but did not confirm it. Send again.');u={fk};off=null;save();continue}}
+   else{let part;try{part=await f.slice(off,off+UP_PIECE).arrayBuffer()}catch(e){throw new Error('The video file was changed or moved. Choose it again.')}
+    a=await upXHR(q('put',{ticket:u.ticket,at:off}),H,part,b=>onp((off+Math.min(b,part.byteLength))/f.size));
+    if(a.status===200){if(a.j.id){u.id=a.j.id;save();return u.id}off=a.j.offset;last=Date.now();n=0;if(off!=null)onp(off/f.size);continue}}
+   if(a.status===401&&a.text.startsWith('Sign in again'))throw new Error('signin');
+   if((a.status===404||a.status===410)&&u.ticket&&++fresh<=2){u={fk};off=null;save();continue}
+   if(a.status>=400&&a.status<500&&![404,408,409,410,423,425,429,460].includes(a.status))throw new Error('Upload refused ('+a.status+'). '+String(a.j.error||'').slice(0,160));
+  }catch(e){if(e.message!=='drop')throw e}
+  if(Date.now()-last>15*60000)throw new Error('No connection for 15 minutes. Send again and it carries on from where it stopped.');
+  off=null;onwait();await wait(Math.min(15000,1000*2**n++))}
+ }finally{if(lock)lock.release().catch(()=>{})}}
 async function publish(form){
  const id=form.dataset.pub,p=byId(id),f=pubFile[id],fd=Object.fromEntries(new FormData(form));
  if(pubSt[id]&&pubSt[id].busy)return;pubSt[id]={};const st=pubSt[id],say=t=>{st.msg=t;pubUI(id)};const on=k=>!!fd[k];
@@ -479,20 +501,21 @@ async function publish(form){
  try{
   const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
   const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
-  const u=await upXHR(AUTH+'/buffer/upload?name='+encodeURIComponent('ba10-'+id+ext)+'&org='+BUF.org,H,f,q=>{st.pct=Math.round(q*100);say(st.pct<100?'Uploading '+st.pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')});
-  const ut=u.text;st.pct=100;if(u.status===401&&String(ut).startsWith('Sign in again')){key=null;ls.del('ba10s');show(false);return}
-  let a={};try{a=JSON.parse(ut)}catch(e){}if(!u.ok||!a.id)throw new Error('Upload failed ('+u.status+'). '+ut.slice(0,160));
-  const base={text:fd.cap||'',schedulingType:'automatic',mode:at?'customScheduled':'shareNow',assets:[{video:{id:a.id}}],...(at?{dueAt:at}:{})};
+  let vid;try{vid=await upVideo(f,'ba10-'+id+ext,H,q=>{const pct=Math.min(100,Math.round(q*100));st.pct=pct;say(pct<100?'Uploading '+pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')},()=>say('Connection dropped at '+st.pct+'%. Carrying on by itself… keep this page open.'))}
+  catch(e){if(e.message==='signin'){st.busy=false;st.pct=null;st.msg='';upPill();key=null;ls.del('ba10s');show(false);return}throw e}
+  st.pct=100;
+  const base={text:fd.cap||'',schedulingType:'automatic',mode:at?'customScheduled':'shareNow',assets:[{video:{id:vid}}],...(at?{dueAt:at}:{})};
   const jobs=[];
   if(on('ig'))jobs.push(['Instagram',{...base,channelId:BUF.ig,metadata:{instagram:{type:fd.igType,shouldShareToFeed:fd.igType==='reel'?on('igFeed'):fd.igType!=='story',...(fd.igComment&&fd.igType!=='story'?{firstComment:fd.igComment}:{})}}}]);
   if(on('yt'))jobs.push(['YouTube',{...base,channelId:BUF.yt,metadata:{youtube:{title:fd.ytTitle.trim(),categoryId:fd.ytCat,privacy:fd.ytPriv,type:fd.ytType,notifySubscribers:on('ytNotify')}}}]);
   if(on('tt'))jobs.push(['TikTok',{...base,text:ttCap(fd.cap||''),channelId:BUF.tt,metadata:{tiktok:{isBrandOrganic:on('ttPromo')}}}]);
   const ok=[],bad=[],ids=[];
   for(const [n,inp] of jobs){say('Sending to '+n+'…');
-   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({query:'mutation($i:CreatePostInput!){createPost(input:$i){... on PostActionSuccess{post{id}} ... on MutationError{message}}}',variables:{i:inp}})});
+   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({query:'mutation($i:CreatePostInput!){createPost(input:$i){... on PostActionSuccess{post{id}} ... on MutationError{message}}}',variables:{i:inp}})}).catch(()=>null);
+   if(!r){bad.push(n+': the connection dropped, so it may have gone through. Check Buffer before sending again');continue}
    const j=await r.json().catch(()=>({}));const c=j.data&&j.data.createPost;
    if(c&&c.post){ok.push(n);ids.push(c.post.id)}else bad.push(n+': '+((c&&c.message)||(j.errors&&j.errors[0]&&j.errors[0].message)||'error '+r.status))}
-  if(ok.length){delete pubFile[id];delete pubD[id];
+  if(ok.length){delete pubFile[id];delete pubD[id];ls.del('upres');
    change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString()},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
   st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
  }catch(e){st.pct=null;say('⚠ '+String(e.message||e))}
