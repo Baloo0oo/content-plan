@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-#uppill{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92vw;background:var(--card2);color:var(--ink);border:1px solid var(--acc);border-radius:99px;padding:10px 16px;font-size:14px;z-index:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sf.skipped{opacity:.4}.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}.pst{display:grid;gap:4px;margin:6px 0}.pst-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pst-h span{color:var(--mute);text-align:end}.pbar.ok i{background:var(--good)}.pbar.bad i{background:var(--warn)}.pbar.run i{background:repeating-linear-gradient(45deg,var(--acc) 0 10px,#9fd12e 10px 20px);background-size:28px 28px;animation:pmove 1s linear infinite}@keyframes pmove{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.pbar.run i{animation:none}}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
+.tabs .upring{width:28px;height:28px;margin:-3px 0;stroke-width:2.6}.tabs .upring text{fill:currentColor;stroke:none;font-size:9px;font-weight:700}.tabs button.up>svg:not(.upring){display:none}.sf.skipped{opacity:.4}.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}.pst{display:grid;gap:4px;margin:6px 0}.pst-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pst-h span{color:var(--mute);text-align:end}.pbar.ok i{background:var(--good)}.pbar.bad i{background:var(--warn)}.pbar.run i{background:repeating-linear-gradient(45deg,var(--acc) 0 10px,#9fd12e 10px 20px);background-size:28px 28px;animation:pmove 1s linear infinite}@keyframes pmove{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.pbar.run i{animation:none}}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -322,7 +322,7 @@ async function fetchData(){
 function applyPending(d){for(const id in pending){const p=d.posts.find(x=>x.id===id);if(p)Object.assign(p,pending[id])}return d}
 const stamp=()=>new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 async function load(first){
- try{const r=await fetchData();data=applyPending(r.data);show(true);if(first)pickToday();render();
+ try{const r=await fetchData();data=applyPending(r.data);show(true);if(first){pickToday();const v=(sessionStorage.getItem('view')||'').split('|');if(v[2]&&Date.now()-v[2]<3*3600e3&&weeks().includes(v[0])){cur=v[0];sel=+v[1]}vload()}render();
   if(Object.keys(pending).length)flush();else status('Saved online ✓ · synced '+stamp(),'ok');bufSync()}
  catch(e){if(e.key){ls.del('ba10s');key=null;show(false);$('setupmsg').textContent='Please sign in again.'}else status('Offline: can’t reach GitHub. Your taps will save when you’re back online.','warn')}
 }
@@ -420,7 +420,12 @@ function moveSelect(p){const off=mvOff[p.id]||0,w=off?isoD(dayDate(p.week,7)):p.
  const tg=`<div class="row2" style="margin:0 0 6px"><button type="button" class="btn${off?' btn2':''}" data-mvwk="${esc(p.id)}|0" aria-pressed="${!off}">This week</button><button type="button" class="btn${off?'':' btn2'}" data-mvwk="${esc(p.id)}|1" aria-pressed="${!!off}">Next week</button></div>`;
  return det('mv:'+p.id,'Move to another day',tg+`<div class="wk">${days.length?days.map(d=>{const here=w===p.week&&d===p.day,ps=postsOf(w,d).filter(x=>x.id!==p.id);
  return `<button type="button" class="d${here?' today':''}" data-mvto="${esc(p.id)}|${esc(w)}|${d}"${here?' disabled aria-current="true"':''}><span class="day">${D[d]}<small>${esc(fmt(dayDate(w,d)))}</small></span><span class="t">${ps.length?ps.map(x=>`<span dir="auto" style="display:block">${esc(kindOf(x))}<small>${esc(titleOf(x))} · ${esc(x.time)}</small></span>`).join(''):'<small>Nothing to post</small>'}</span><span class="st">${here?'Here now':'Move here'}</span></button>`}).join(''):'<p class="mut">No days left this week. Tap Next week.</p>'}</div>`)}
-const BUF={org:'6b193ffe74e84d16a5b0eba3',ig:'6b1d77ef5ead0a865daba269',tt:'6b1940775ead0a865d6bf724',yt:'6b1948cd5ead0a865d6c72c2'},pubFile={},pubD={};
+const BUF={org:'6b193ffe74e84d16a5b0eba3',ig:'6b1d77ef5ead0a865daba269',tt:'6b1940775ead0a865d6bf724',yt:'6b1948cd5ead0a865d6c72c2'},pubFile={},pubD=(()=>{try{return JSON.parse(ls.get('pubd')||'{}')}catch(e){return {}}})();
+// drafts stay on this device until sent or removed: text in localStorage, the chosen video in IndexedDB (a reload or a closed tab keeps both)
+const pubSave=()=>ls.set('pubd',JSON.stringify(pubD)),vdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('ba10',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function vput(id,f){try{const s=(await vdb()).transaction('v','readwrite').objectStore('v');f?s.put(f,id):s.delete(id)}catch(e){}}
+async function vload(){try{const s=(await vdb()).transaction('v').objectStore('v'),r=s.getAllKeys();r.onsuccess=()=>r.result.forEach(k=>{const p=byId(k);if(!p||p.buf){vput(k);return}const g=s.get(k);g.onsuccess=()=>{if(g.result&&!pubFile[k]){pubFile[k]=g.result;render()}let j=null;try{j=JSON.parse(ls.get('pubjob')||'null')}catch(e){}if(j&&j.id===k&&key)publish(null,j)}})}catch(e){}
+ for(const k in pubD){const p=byId(k);if(!p||p.buf)delete pubD[k]}pubSave()}
 const pubPref=()=>{try{return JSON.parse(ls.get('pubpref')||'{}')}catch(e){return {}}};
 function pubBox(p){
  if(p.buf){const st=p.buf.st||{},N={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'};
@@ -440,7 +445,7 @@ function pubBox(p){
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
-<label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB</p>`:''}
+<label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB · <button type="button" class="btn btn2 sm" data-pubrm="${esc(p.id)}">Remove</button></p>`:''}
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
 <div class="two"><label class="mut">When<select class="inp" name="mode" onchange="this.form.querySelector('[data-when]').hidden=this.value==='now'">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut" data-when${(d.mode??'at')==='now'?' hidden':''}>Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
@@ -457,15 +462,20 @@ function pubBox(p){
 const pubSt={};
 // TikTok can't answer comments by itself, so its caption points to the bio link instead
 const ttCap=t=>t.replace(/اكتب(?:لي)?\s*(?:كلمة\s*)?«?كوتش»?\s*في\s*الكومنتات/g,'اللينك في البايو');
-function upPill(){let el=document.getElementById('uppill');const L=Object.values(pubSt).filter(x=>x.busy);
- if(!L.length){if(el)el.remove();return}
- if(!el){el=document.createElement('div');el.id='uppill';el.setAttribute('role','status');document.body.appendChild(el)}
- el.textContent='⬆ '+L.map(x=>x.msg).join(' · ')}
-addEventListener('beforeunload',e=>{if(Object.values(pubSt).some(x=>x.busy)){e.preventDefault();e.returnValue=''}});
+// upload progress lives as a ring on the Today tab (bar was covering the tabs); a tick or cross stays until he taps Today, which opens that post
+let upLast=null;
+function upPill(){const b=document.querySelector('#tabs button[data-tab="today"]');if(!b)return;
+ const L=Object.keys(pubSt).filter(k=>pubSt[k].busy);if(L.length)upLast=L[0];let r=b.querySelector('.upring');
+ if(!upLast){if(r)r.remove();b.classList.remove('up');b.removeAttribute('aria-label');return}
+ const st=pubSt[upLast]||{},busy=!!st.busy,pct=busy?Math.round(st.pct??0):100,bad=!busy&&/^⚠/.test(st.msg||''),C=2*Math.PI*11,col=bad?'var(--bad,#ff6b6b)':'var(--acc)';
+ if(!r){r=document.createElementNS('http://www.w3.org/2000/svg','svg');r.setAttribute('class','upring');r.setAttribute('viewBox','0 0 28 28');r.setAttribute('aria-hidden','true');b.prepend(r)}
+ r.innerHTML=`<circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle cx="14" cy="14" r="11" stroke="${col}" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 14 14)"/>`+(busy?`<text x="14" y="17.5" text-anchor="middle">${pct}</text>`:`<path d="${bad?'M10 10l8 8M18 10l-8 8':'M9.5 14.5l3 3 6-6'}" stroke="${col}"/>`);
+ b.classList.add('up');b.setAttribute('aria-label','Today. '+(st.msg||''))}
 function pubUI(id){upPill();const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
  f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;
  const b=f.querySelector('[data-pubbar]');b.hidden=st.pct==null;b.firstChild.style.width=(st.pct||0)+'%'}
 // The video goes up in 4 MB pieces. A dropped or stuck piece is sent again from where Buffer says it stopped; the place is remembered, so a reload or "send again" carries on.
+let upBack=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden)upBack=Date.now()});
 const UP_PIECE=4*1048576,wait=ms=>new Promise(ok=>{const t=setTimeout(ok,ms);addEventListener('online',()=>{clearTimeout(t);ok()},{once:true})});
 function upXHR(url,H,body,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();let t;const live=()=>{clearTimeout(t);t=setTimeout(()=>x.abort(),45000)};x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
  x.upload.onprogress=e=>{live();if(e.lengthComputable&&onp)onp(e.loaded)};x.onload=()=>{clearTimeout(t);let j={};try{j=JSON.parse(x.responseText)}catch(e){}ok({status:x.status,j,text:x.responseText})};
@@ -488,7 +498,7 @@ async function upVideo(f,name,H,onp,onwait){
    if((a.status===404||a.status===410)&&u.ticket&&++fresh<=2){u={fk};off=null;save();continue}
    if(a.status>=400&&a.status<500&&![404,408,409,410,423,425,429,460].includes(a.status))throw new Error('Upload refused ('+a.status+'). '+String(a.j.error||'').slice(0,160));
   }catch(e){if(e.message!=='drop')throw e}
-  if(Date.now()-last>15*60000)throw new Error('No connection for 15 minutes. Send again and it carries on from where it stopped.');
+  last=Math.max(last,upBack);if(Date.now()-last>15*60000)throw new Error('No connection for 15 minutes. Send again and it carries on from where it stopped.');
   off=null;onwait();await wait(Math.min(15000,1000*2**n++))}
  }finally{if(lock)lock.release().catch(()=>{})}}
 // one post per ticked platform
@@ -513,8 +523,8 @@ async function sendJobs(jobs,vid,say){const ok=[],bad=[],ids=[],nap=ms=>new Prom
    if(f){id=f;break}if(f===null||(j&&!/unexpected|timeout|timed out|abort|try again|unavailable|internal/i.test(msg)))break}
   if(id){ok.push(n);ids.push(id)}else bad.push([n,msg])}
  return {ok,bad,ids}}
-async function publish(form){
- const id=form.dataset.pub,p=byId(id),f=pubFile[id],fd=Object.fromEntries(new FormData(form));
+async function publish(form,saved){
+ const id=saved?saved.id:form.dataset.pub,p=byId(id),f=pubFile[id],fd=saved?saved.fd:Object.fromEntries(new FormData(form));
  if(pubSt[id]&&pubSt[id].busy)return;pubSt[id]={};const st=pubSt[id],say=t=>{st.msg=t;pubUI(id)};const on=k=>!!fd[k];
  if(!f)return say('Choose the video first.');if(f.size>100*1048576)return say('That video is over 100 MB. Export it smaller and try again.');
  if(!on('ig')&&!on('yt')&&!on('tt'))return say('Tick at least one platform.');
@@ -522,19 +532,19 @@ async function publish(form){
  if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
  let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
  ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
- st.busy=true;pubUI(id);const H={'Authorization':'Bearer '+key};
+ st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
  try{
   const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
   const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
   let vid;try{vid=await upVideo(f,'ba10-'+id+ext,H,q=>{const pct=Math.min(100,Math.round(q*100));st.pct=pct;say(pct<100?'Uploading '+pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')},()=>say('Connection dropped at '+st.pct+'%. Carrying on by itself… keep this page open.'))}
-  catch(e){if(e.message==='signin'){st.busy=false;st.pct=null;st.msg='';upPill();key=null;ls.del('ba10s');show(false);return}throw e}
+  catch(e){if(e.message==='signin'){ls.del('pubjob');st.busy=false;st.pct=null;st.msg='';upPill();key=null;ls.del('ba10s');show(false);return}throw e}
   st.pct=100;
   const {ok,bad,ids}=await sendJobs(pubJobs(fd,vid,at),vid,say);
-  if(ok.length){delete pubFile[id];delete pubD[id];ls.del('upres');
+  if(ok.length){delete pubFile[id];delete pubD[id];pubSave();vput(id);ls.del('upres');
    change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString(),vid,...(bad.length?{fail:Object.fromEntries(bad)}:{}),f:{ytTitle:fd.ytTitle||'',igComment:fd.igComment||''}},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
   st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.map(x=>x.join(': ')).join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
  }catch(e){st.pct=null;say('⚠ '+String(e.message||e))}
- st.busy=false;pubUI(id);
+ ls.del('pubjob');st.busy=false;pubUI(id);
 }
 // send one platform that is missing or failed; the video is already in Buffer, so nothing is uploaded again
 async function pubRetry(form){const [id,n]=form.dataset.pubre.split('|'),p=byId(id),st=pubSt[id]=pubSt[id]&&pubSt[id].busy?pubSt[id]:{};if(st.busy||!p||!p.buf)return;
@@ -746,6 +756,7 @@ function render(){
  if(td){const m=missedList();h+=m.slice(0,3).map(missedCard).join('')+(m.length>3?`<p class="mut">${m.length-3} more not ticked: see the Week tab.</p>`:'')}
  const prep=(sel===3?gymCard(cur):'')+tm.map(filmCard).join('');if(prep)h+=sec('Prepare for tomorrow')+prep;
  const sk={};document.querySelectorAll('[data-strip]').forEach(x=>sk[x.dataset.strip]=x.scrollLeft);
+ try{sessionStorage.setItem('view',cur+'|'+sel+'|'+Date.now())}catch(e){}
  $('day').innerHTML=h||'<div class="empty">Nothing planned for this day.</div>';
  document.querySelectorAll('[data-strip]').forEach(x=>{if(sk[x.dataset.strip]){x.style.scrollBehavior='auto';x.scrollLeft=sk[x.dataset.strip];x.style.scrollBehavior=''}});
  const ws=weeks(),wi=ws.indexOf(cur);$('prevwk').disabled=wi<=0;$('nextwk').disabled=wi<0||wi>=ws.length-1;
@@ -872,7 +883,7 @@ const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'s
 async function loadResearch(){
  if(resBusy)return;resBusy=true;const box=$('reslist');if(!res)box.innerHTML='<p class="mut">Loading research…</p>';
  try{const r=await fetch(API+'research.json',{headers:headers({'Accept':'application/vnd.github.raw+json'}),cache:'no-store'});if(!r.ok)throw 0;
-  const n=await r.json();if(JSON.stringify(n)!==JSON.stringify(res)){res=n;if(tab==='research')drawResearch();else render()}}
+  const n=await r.json();if(!Array.isArray(n))throw 0;if(JSON.stringify(n)!==JSON.stringify(res)){res=n;if(tab==='research')drawResearch();else render()}}
  catch(e){if(!res)box.innerHTML='<p class="mut">Could not load the research. Check your connection, then open this tab again.</p>'}
  resBusy=false;
 }
@@ -914,7 +925,8 @@ function shareOrZip(files,name,note){
 }
 function setTab(t){tab=t;if(t==='research')loadResearch();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
 function stepWeek(n){const ws=weeks(),i=ws.indexOf(cur)+n;if(i<0||i>=ws.length)return;cur=ws[i];sel=isToday(cur,todayIdx())?todayIdx():0;render()}
-$('tabs').addEventListener('click',async e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const same=b.dataset.tab===tab;if(b.dataset.tab==='today')pickToday();setTab(b.dataset.tab);
+$('tabs').addEventListener('click',async e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const same=b.dataset.tab===tab;if(b.dataset.tab==='today'&&upLast&&byId(upLast)){const p=byId(upLast);cur=p.week;sel=p.day;openSet.add('pub:'+p.id);if(!pubSt[upLast]||!pubSt[upLast].busy)upLast=null;upPill();setTab('today');const f=document.querySelector('form[data-pub="'+CSS.escape(p.id)+'"],[data-k="pub:'+CSS.escape(p.id)+'"]');if(f)f.scrollIntoView({block:'center'});return}
+ if(b.dataset.tab==='today'&&same)pickToday();setTab(b.dataset.tab);
  if(same&&key&&!saving&&!b.classList.contains('spin')){const sv=b.querySelector('svg'),old=sv.innerHTML;sv.innerHTML='<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>';b.classList.add('spin');status('Refreshing…','');try{Object.keys(pending).length?await flush():await load(false)}finally{sv.innerHTML=old;b.classList.remove('spin')}}});
 $('prevwk').addEventListener('click',()=>stepWeek(-1));$('nextwk').addEventListener('click',()=>stepWeek(1));
 $('back').addEventListener('click',()=>{pickToday();render();window.scrollTo(0,0)});
@@ -937,6 +949,7 @@ document.addEventListener('click',async e=>{
   status('Saving online…');mutate(set,'Check-in '+(on?'reviewed':'reopened')).then(()=>status('Saved online ✓ · '+stamp(),'ok')).catch(()=>{status('Not saved, check your connection and try again','warn');load()});return}
  const ssk=e.target.closest('button[data-sskip]');if(ssk){const p=byId(ssk.dataset.sskip);if(p)change(p.id,{status:p.status==='missed'?'':'missed'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
+ const prm=e.target.closest('button[data-pubrm]');if(prm){const id=prm.dataset.pubrm;delete pubFile[id];vput(id);ls.del('upres');render();return}
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
  const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,f==='ig'?{status:p.status==='done'?'':'done'}:{[f]:!p[f]});return}
  const ta=e.target.closest('button[data-task]');if(ta){const p=byId(ta.dataset.task);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
@@ -957,9 +970,9 @@ document.addEventListener('click',async e=>{
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-pub]');if(f){e.preventDefault();publish(f)}const g=e.target.closest('form[data-pubre]');if(g){e.preventDefault();pubRetry(g)}});
-document.addEventListener('input',e=>{const f=e.target.closest('form[data-pub]');if(f&&e.target.name){const d=pubD[f.dataset.pub]=pubD[f.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value}});
-document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pubfile]');if(pf){const f=pf.closest('form[data-pub]');if(f&&pf.files[0])pubFile[f.dataset.pub]=pf.files[0]}
- const pc=e.target.closest('form[data-pub]');if(pc&&e.target.name){const d=pubD[pc.dataset.pub]=pubD[pc.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value}});
+document.addEventListener('input',e=>{const f=e.target.closest('form[data-pub]');if(f&&e.target.name){const d=pubD[f.dataset.pub]=pubD[f.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
+document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pubfile]');if(pf){const f=pf.closest('form[data-pub]');if(f&&pf.files[0]){pubFile[f.dataset.pub]=pf.files[0];vput(f.dataset.pub,pf.files[0]);render()}}
+ const pc=e.target.closest('form[data-pub]');if(pc&&e.target.name){const d=pubD[pc.dataset.pub]=pubD[pc.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
 document.addEventListener('change',e=>{
  const rt=e.target.closest('[data-rt]');if(rt){const id=rt.dataset.rt,f=rt.dataset.rf,v=f==='sub'?subOf(rt.value):rt.value.trim();if(f==='topic'&&!v)return;saveTopic(d=>{const t=(d.topics||[]).find(x=>x.id===id);if(t)t[f]=v},'Reddit topic: '+f);return}
  const mv=e.target.closest('select[data-move]');if(mv){change(mv.dataset.move,{day:+mv.value});return}
