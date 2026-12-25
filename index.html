@@ -34,7 +34,7 @@ h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.01em}
 #status.warn{color:var(--warn)}
 .back{background:none;border:0;color:var(--acc);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px}
-.tabs .upring{width:28px;height:28px;margin:-3px 0;stroke-width:2.6}.tabs .upring text{fill:currentColor;stroke:none;font-size:9px;font-weight:700}.tabs button.up>svg:not(.upring){display:none}#upbar,#uptxt{display:none}.sf.skipped{opacity:.4}.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}.pst{display:grid;gap:4px;margin:6px 0}.pst-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pst-h span{color:var(--mute);text-align:end;min-width:0;overflow-wrap:anywhere}@media(max-width:600px){.pst-h{flex-direction:column;gap:2px}.pst-h span{text-align:start}}.pbar.ok i{background:var(--good)}.pbar.bad i{background:var(--warn)}.pbar.run i{background:repeating-linear-gradient(45deg,var(--acc) 0 10px,#9fd12e 10px 20px);background-size:28px 28px;animation:pmove 1s linear infinite}@keyframes pmove{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.pbar.run i{animation:none}}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
+.tabs .upring{width:28px;height:28px;margin:-3px 0;stroke-width:2.6}.tabs .upring text{fill:currentColor;stroke:none;font-size:9px;font-weight:700}.tabs button.up>svg:not(.upring){display:none}#upbar,#uptxt{display:none}.pick{display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;min-width:0}.pick label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:9px;cursor:pointer;border-radius:12px;position:relative}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.pick input:disabled{cursor:default}.pick label:focus-within{outline:2px solid var(--acc);outline-offset:2px}.pick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pi{flex:none;width:44px;height:44px;border-radius:10px;background:var(--line);color:var(--acc);display:grid;place-items:center}.pick.has .pi{background:var(--acc);color:var(--accink)}.pn{flex:1;min-width:0;display:grid;line-height:1.35}.pn b{font-size:15px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn small{font-size:12px;color:var(--mute)}.pa{color:var(--acc);font-size:14px;font-weight:600;padding:0 6px}.px{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;margin-right:4px}.sending .pa,.sending .px{display:none}.pxc{display:none;flex:none;min-height:44px;border:0;background:none;color:var(--warn);font:600 14px Inter,Cairo,sans-serif;padding:0 14px;cursor:pointer}.sending.can .pxc{display:block}.pcan{display:none;border-color:var(--warn);color:var(--warn)}.sending.can .pcan{display:block}.sending.can button[type=submit]{display:none}.sf.skipped{opacity:.4}.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}.pst{display:grid;gap:4px;margin:6px 0}.pst-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pst-h span{color:var(--mute);text-align:end;min-width:0;overflow-wrap:anywhere}@media(max-width:600px){.pst-h{flex-direction:column;gap:2px}.pst-h span{text-align:start}}.pbar.ok i{background:var(--good)}.pbar.bad i{background:var(--warn)}.pbar.run i{background:repeating-linear-gradient(45deg,var(--acc) 0 10px,#9fd12e 10px 20px);background-size:28px 28px;animation:pmove 1s linear infinite}@keyframes pmove{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.pbar.run i{animation:none}}.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}.pbar[hidden],[data-when][hidden],.tabs[hidden],.view[hidden]{display:none}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--mute);font-weight:600;font-size:11px;min-height:60px;cursor:pointer}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--acc)}
@@ -369,18 +369,19 @@ const midnight=()=>{const x=new Date();x.setHours(0,0,0,0);return x};
 const isPast=(w,d)=>dayDate(w,d)<midnight();
 const START=new Date('2026-12-18T00:00:00'),preStart=p=>dayDate(p.week,p.day)<START;
 const nextDay=(w,d)=>d<6?[w,d+1]:[wkOf(dayDate(w,7)),0];
-const suf=p=>(p.id.match(/^\d{4}-\d{2}-\d{2}-(.+)$/)||[])[1]||'';   // ids made in the app (res-…) have no date part
+const suf=p=>p.kind||(p.id.match(/^\d{4}-\d{2}-\d{2}-(.+)$/)||[])[1]||'';   // ids made in the app (res-…) have no date part
 const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
 const byId=id=>data.posts.find(p=>p.id===id);
 const titleOf=p=>isBio(p)?(p.mine?(p.mytopic||'My own idea'):p.topic):(p.mytopic||p.topic);
-const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
+const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','weird':'Worth it or not?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
 const isBio=p=>p.slot==='BIOMECH';
 // where it's filmed, how long it takes, how
 const HOW={'1':['at home','~30 min','You to camera + 2–3 screen recordings.'],'4':['at home','~20 min','Green screen.'],'cc':['at home','~30 min','Talking to camera, or biomech graphics for the force lessons.'],
  '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~30 min','Optional. Green screen with the Reddit post behind you (no username).'],
- '2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],'b2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.']};
+ '2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],'b2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],
+ 'weird':['at the gym, Tuesday','edit 3–4 h','Film yourself doing the exercise: side-on, whole rep in frame.']};
 const howOf=p=>HOW[suf(p)]||['at home','~30 min',''];
 const CTA='Call to action: one line, under 2 s, at the very end, then cut';
 const GUIDE={
@@ -389,13 +390,14 @@ const GUIDE={
  PROOF:['Open with the result (the number or the "after")','Where they started','The 1–2 things you changed','Name and face hidden',CTA],
  FORM:['The "before" clip','Your review: mark what you saw','The "after" clip',CTA],
  BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only',CTA],
+ WEIRD:['Hook: show the weird exercise, ask «which muscle does it train?»','Which joints move, and which muscle does that','Where the load comes from, and the hardest point','Verdict: يستاهل ولا لأ؟ Can you load it and progress? What to do instead','Film it yourself. Never show or name who posted it',CTA],
  COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
  NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway',CTA],
  RESEARCH:['Hook: the finding in one line','Who was studied, for how long, how it was measured','The limits, in one line','What to do with it',CTA],
  TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway',CTA],
  LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
  REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway',CTA]};
-function guideOf(p){if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
+function guideOf(p){if(suf(p)==='weird')return GUIDE.WEIRD;if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
 function guideBlock(p){const g=guideOf(p);return g?`<p class="lbl">How the script goes</p><ol class="guide">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
 function det(key,label,inner){return `<details class="more" data-k="${esc(key)}"${openSet.has(key)?' open':''}><summary>${esc(label)}</summary><div class="dl">${inner}</div></details>`}
 function kv(k,v){return v?`<div><p class="k">${esc(k)}</p><p>${v}</p></div>`:''}
@@ -429,9 +431,10 @@ async function vload(){try{const s=(await vdb()).transaction('v').objectStore('v
  for(const k in pubD){const p=byId(k);if(!p||p.buf)delete pubD[k]}pubSave()}
 const pubPref=()=>{try{return JSON.parse(ls.get('pubpref')||'{}')}catch(e){return {}}};
 const isLim=m=>/daily posting limit/i.test(m||''),errTxt=m=>isLim(m)?"Buffer's free plan lets YouTube post only so many videos in 24 hours. It can go out once 24 hours have passed since the last one.":m;
-// when the last YouTube video Buffer sent turns 24 hours old (+15 min), or null if none in the last 24 hours / can't ask
-async function ytFree(){try{const j=await bufGql('query($o:OrganizationId!,$c:[ChannelId!]){posts(first:20,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){edges{node{status sentAt}}}}',{o:BUF.org,c:[BUF.yt]});
- const t=((j.data||{}).posts||{edges:[]}).edges.map(e=>e.node).filter(x=>x.status==='sent'&&x.sentAt).map(x=>+new Date(x.sentAt)).sort((a,b)=>b-a)[0];return t&&t+864e5>Date.now()?new Date(t+864e5+9e5):null}catch(e){return null}}
+// when the last YouTube video Buffer sent turns 24 hours old (+15 min), or null if none in the last 24 hours; throws when Buffer can't be asked
+async function ytFree(){const j=await bufGql('query($o:OrganizationId!,$c:[ChannelId!]){posts(first:20,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){edges{node{status sentAt}}}}',{o:BUF.org,c:[BUF.yt]});
+ if(!j.data||!j.data.posts)throw new Error('no answer');
+ const t=j.data.posts.edges.map(e=>e.node).filter(x=>x.status==='sent'&&x.sentAt).map(x=>+new Date(x.sentAt)).sort((a,b)=>b-a)[0];return t&&t+864e5>Date.now()?new Date(t+864e5+9e5):null}
 const ytWhy=p=>((p.buf&&p.buf.fail||{}).YouTube||'')+' '+Object.values(p.buf&&p.buf.st||{}).filter(x=>x.svc==='youtube'&&x.s==='error').map(x=>x.err).join(' ');
 function pubBox(p){
  if(p.buf){const st=p.buf.st||{},N={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'};
@@ -451,7 +454,7 @@ function pubBox(p){
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
-<label class="mut">Video (mp4 or mov, up to 100 MB)<input class="inp" type="file" accept="video/*" data-pubfile style="padding:10px"></label>${f?`<p class="mut" style="margin:-6px 0 0">Chosen: <b>${esc(f.name)}</b> · ${(f.size/1048576).toFixed(1)} MB · <button type="button" class="btn btn2 sm" data-pubrm="${esc(p.id)}">Remove</button></p>`:''}
+<div class="pick${f?' has':''}"><label><input type="file" accept="video/*" data-pubfile aria-label="${f?'Change the video':'Choose a video'}"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f?'M5 12.5l4.5 4.5L19 7.5':'M15 10l5-3v10l-5-3M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 9.5v5M6 12h5'}"/></svg></span><span class="pn"><b dir="auto">${f?esc(f.name):'Add the video'}</b><small>${f?(f.size/1048576).toFixed(1)+' MB':'mp4 or mov, up to 100 MB'}</small></span><span class="pa">${f?'Change':'Choose'}</span></label>${f?`<button type="button" class="px" data-pubrm="${esc(p.id)}" aria-label="Remove the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="pxc" data-pubcan="${esc(p.id)}">Cancel</button>`:''}</div>
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
 <div class="two"><label class="mut">When<select class="inp" name="mode" onchange="this.form.querySelector('[data-when]').hidden=this.value==='now'">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut" data-when${(d.mode??'at')==='now'?' hidden':''}>Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
@@ -464,7 +467,7 @@ function pubBox(p){
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="tt"${c('tt')}> TikTok</label></legend>
 <p class="mut" style="margin:0">On TikTok «اكتب كوتش في الكومنتات» becomes «اللينك في البايو».</p>
 <label class="mut"><input type="checkbox" name="ttPromo"${c('ttPromo',false)}> Promotes my own coaching (adds "Promotional content")</label></fieldset>
-<button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>Send to the platforms</button><div class="pbar" data-pubbar${pubSt[p.id]&&pubSt[p.id].pct!=null?'':' hidden'}><i style="width:${(pubSt[p.id]&&pubSt[p.id].pct)||0}%"></i></div><p class="mut" data-pubmsg style="margin:0">${esc((pubSt[p.id]&&pubSt[p.id].msg)||'')}</p></form>`}
+<button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>Send to the platforms</button><button type="button" class="btn btn2 pcan" data-pubcan="${esc(p.id)}">Cancel upload</button><div class="pbar" data-pubbar${pubSt[p.id]&&pubSt[p.id].pct!=null?'':' hidden'}><i style="width:${(pubSt[p.id]&&pubSt[p.id].pct)||0}%"></i></div><p class="mut" data-pubmsg style="margin:0">${esc((pubSt[p.id]&&pubSt[p.id].msg)||'')}</p></form>`}
 const pubSt={};
 // TikTok can't answer comments by itself, so its caption points to the bio link instead
 const ttCap=t=>t.replace(/اكتب(?:لي)?\s*(?:كلمة\s*)?«?كوتش»?\s*في\s*الكومنتات/g,'اللينك في البايو');
@@ -480,35 +483,38 @@ function upPill(){const b=document.querySelector('#tabs button[data-tab="today"]
  const nav=$('tabs');let bar=$('upbar'),tx=$('uptxt');if(!bar){bar=document.createElement('div');bar.id='upbar';bar.innerHTML='<i></i>';tx=document.createElement('button');tx.id='uptxt';tx.type='button';tx.onclick=()=>b.click();nav.append(bar,tx)}
  const f=pubFile[upLast],mb=f?f.size/1048576:0;bar.firstChild.style.width=pct+'%';bar.classList.toggle('bad',bad);tx.classList.toggle('bad',bad);
  tx.textContent=busy?(pct<100&&mb?`Uploading ${pct}% · ${(mb*pct/100).toFixed(0)} of ${mb.toFixed(0)} MB`:(st.msg||'Sending…')):(bad?'⚠ Not sent · open the post':'✓ Sent · open the post')}
+// cancel works until the first platform is asked to post; after that posts exist in Buffer, so the button goes away
+const canStop=st=>!!(st&&st.busy&&st.ctl&&!st.ctl.sent&&!st.ctl.stop);
+function pubCancel(id){const st=pubSt[id];if(!canStop(st))return;st.ctl.stop=true;ls.del('pubjob');if(st.ctl.x)st.ctl.x.abort();if(st.ctl.wake)st.ctl.wake();pubUI(id)}
 function pubUI(id){upPill();const st=pubSt[id]||{},f=document.querySelector('form[data-pub="'+CSS.escape(id)+'"]');if(!f)return;
- f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;
+ f.querySelector('[data-pubmsg]').textContent=st.msg||'';f.querySelector('button[type=submit]').disabled=!!st.busy;f.classList.toggle('sending',!!st.busy);f.classList.toggle('can',canStop(st));const pf=f.querySelector('[data-pubfile]');if(pf)pf.disabled=!!st.busy;
  const b=f.querySelector('[data-pubbar]');b.hidden=st.pct==null;b.firstChild.style.width=(st.pct||0)+'%'}
 // The video goes up in 4 MB pieces. A dropped or stuck piece is sent again from where Buffer says it stopped; the place is remembered, so a reload or "send again" carries on.
 let upBack=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden)upBack=Date.now()});
-const UP_PIECE=4*1048576,wait=ms=>new Promise(ok=>{const t=setTimeout(ok,ms);addEventListener('online',()=>{clearTimeout(t);ok()},{once:true})});
-function upXHR(url,H,body,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();let t;const live=()=>{clearTimeout(t);t=setTimeout(()=>x.abort(),45000)};x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
+const UP_PIECE=4*1048576,wait=(ms,ctl)=>new Promise(ok=>{const t=setTimeout(ok,ms);ctl.wake=()=>{clearTimeout(t);ok()};addEventListener('online',()=>{clearTimeout(t);ok()},{once:true})});
+function upXHR(url,H,body,onp,ctl){return new Promise((ok,no)=>{if(ctl.stop)return no(new Error('drop'));const x=ctl.x=new XMLHttpRequest();let t;const live=()=>{clearTimeout(t);t=setTimeout(()=>x.abort(),45000)};x.open('POST',url);for(const k in H)x.setRequestHeader(k,H[k]);
  x.upload.onprogress=e=>{live();if(e.lengthComputable&&onp)onp(e.loaded)};x.onload=()=>{clearTimeout(t);let j={};try{j=JSON.parse(x.responseText)}catch(e){}ok({status:x.status,j,text:x.responseText})};
  x.onerror=x.onabort=()=>{clearTimeout(t);no(new Error('drop'))};live();x.send(body||null)})}
-async function upVideo(f,name,H,onp,onwait){
+async function upVideo(f,name,H,onp,onwait,ctl){
  const fk=[name,f.size,f.lastModified].join('|'),save=()=>ls.set('upres',JSON.stringify(u));let u={};try{u=JSON.parse(ls.get('upres')||'{}')}catch(e){}
  if(u.fk!==fk)u={fk};if(u.id)return u.id;
  let off=null,last=Date.now(),n=0,fresh=0;const q=(s,p)=>AUTH+'/buffer/up/'+s+'?'+new URLSearchParams(p);
  const lock=await(navigator.wakeLock?navigator.wakeLock.request('screen').catch(()=>null):null);
- try{for(;;){let a;
+ try{for(;;){if(ctl.stop)throw new Error('cancel');let a;
   try{
-   if(!u.ticket){a=await upXHR(q('new',{name,org:BUF.org,size:f.size}),H);if(a.j.ticket){u={fk,ticket:a.j.ticket};save();off=0;last=Date.now();continue}}
-   else if(off===null||off>=f.size){a=await upXHR(q('at',{ticket:u.ticket,org:BUF.org}),H);
+   if(!u.ticket){a=await upXHR(q('new',{name,org:BUF.org,size:f.size}),H,null,null,ctl);if(a.j.ticket){u={fk,ticket:a.j.ticket};save();off=0;last=Date.now();continue}}
+   else if(off===null||off>=f.size){a=await upXHR(q('at',{ticket:u.ticket,org:BUF.org}),H,null,null,ctl);
     if(a.status===200&&a.j.id){u.id=a.j.id;save();return u.id}
     if(a.status===200&&a.j.offset!=null){off=a.j.offset;if(off<f.size)continue;if(++fresh>2)throw new Error('Buffer received the video but did not confirm it. Send again.');u={fk};off=null;save();continue}}
    else{let part;try{part=await f.slice(off,off+UP_PIECE).arrayBuffer()}catch(e){throw new Error('The video file was changed or moved. Choose it again.')}
-    a=await upXHR(q('put',{ticket:u.ticket,at:off}),H,part,b=>onp((off+Math.min(b,part.byteLength))/f.size));
+    a=await upXHR(q('put',{ticket:u.ticket,at:off}),H,part,b=>onp((off+Math.min(b,part.byteLength))/f.size),ctl);
     if(a.status===200){if(a.j.id){u.id=a.j.id;save();return u.id}off=a.j.offset;last=Date.now();n=0;if(off!=null)onp(off/f.size);continue}}
    if(a.status===401&&a.text.startsWith('Sign in again'))throw new Error('signin');
    if((a.status===404||a.status===410)&&u.ticket&&++fresh<=2){u={fk};off=null;save();continue}
    if(a.status>=400&&a.status<500&&![404,408,409,410,423,425,429,460].includes(a.status))throw new Error('Upload refused ('+a.status+'). '+String(a.j.error||'').slice(0,160));
-  }catch(e){if(e.message!=='drop')throw e}
+  }catch(e){if(ctl.stop)throw new Error('cancel');if(e.message!=='drop')throw e}
   last=Math.max(last,upBack);if(Date.now()-last>15*60000)throw new Error('No connection for 15 minutes. Send again and it carries on from where it stopped.');
-  off=null;onwait();await wait(Math.min(15000,1000*2**n++))}
+  off=null;onwait();await wait(Math.min(15000,1000*2**n++),ctl)}
  }finally{if(lock)lock.release().catch(()=>{})}}
 // one post per ticked platform
 function pubJobs(fd,vid,at){const on=k=>!!fd[k],jobs=[],base={text:fd.cap||'',schedulingType:'automatic',mode:at?'customScheduled':'shareNow',assets:[{video:{id:vid}}],...(at?{dueAt:at}:{})};
@@ -541,18 +547,18 @@ async function publish(form,saved){
  if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
  let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
  ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
- st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
+ const ctl=st.ctl={};st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
  try{
   const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
   const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
-  let vid;try{vid=await upVideo(f,'ba10-'+id+ext,H,q=>{const pct=Math.min(100,Math.round(q*100));st.pct=pct;say(pct<100?'Uploading '+pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')},()=>say('Connection dropped at '+st.pct+'%. Carrying on by itself… keep this page open.'))}
+  let vid;try{vid=await upVideo(f,'ba10-'+id+ext,H,q=>{const pct=Math.min(100,Math.round(q*100));st.pct=pct;say(pct<100?'Uploading '+pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Buffer is processing the video…')},()=>say('Connection dropped at '+st.pct+'%. Carrying on by itself… keep this page open.'),ctl)}
   catch(e){if(e.message==='signin'){ls.del('pubjob');st.busy=false;st.pct=null;st.msg='';upPill();key=null;ls.del('ba10s');show(false);return}throw e}
-  st.pct=100;
+  if(ctl.stop)throw new Error('cancel');ctl.sent=true;st.pct=100;
   const {ok,bad,ids}=await sendJobs(pubJobs(fd,vid,at),vid,say);
   if(ok.length){delete pubFile[id];delete pubD[id];pubSave();vput(id);ls.del('upres');
    change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString(),vid,...(bad.length?{fail:Object.fromEntries(bad)}:{}),f:{ytTitle:fd.ytTitle||'',igComment:fd.igComment||''}},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
   st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.map(x=>x.join(': ')).join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
- }catch(e){st.pct=null;say('⚠ '+String(e.message||e))}
+  }catch(e){st.pct=null;if(e.message==='cancel'){st.busy=false;upLast=null;say('Upload cancelled. Nothing was posted. The video is still here: send it again any time, or remove it.');return}say('⚠ '+String(e.message||e))}
  ls.del('pubjob');st.busy=false;pubUI(id);
 }
 // send one platform that is missing or failed; the video is already in Buffer, so nothing is uploaded again
@@ -563,7 +569,7 @@ async function pubRetry(form){const [id,n]=form.dataset.pubre.split('|'),p=byId(
  try{let vid=p.buf.vid;if(!vid){say('Finding the video in Buffer…');for(const x of p.buf.ids){const j=await bufGql('query($i:PostId!){post(input:{id:$i}){assets{id}}}',{i:x}).catch(()=>({}));vid=((((j.data||{}).post||{}).assets||[])[0]||{}).id;if(vid)break}}
   if(!vid)throw new Error('Could not find the video in Buffer. Check the connection and try again.');
   let at=p.buf.at&&new Date(p.buf.at)>Date.now()+120000?p.buf.at:null;
-  if(K==='yt'&&isLim(ytWhy(p))){say('Checking when YouTube is free again…');const fr=await ytFree();if(fr&&fr>Date.now()+120000)at=fr.toISOString()}
+  if(K==='yt'&&isLim(ytWhy(p))){say('Checking when YouTube is free again…');let fr;try{fr=await ytFree()}catch(e){throw new Error('Could not check the YouTube limit with Buffer, so nothing was sent. Try again in a minute.')}if(fr&&fr>Date.now()+120000)at=fr.toISOString()}
   const fd={igType:'reel',igFeed:true,ytType:'short',ytPriv:'public',ytCat:'17',ytNotify:true,...pubPref(),igComment:(p.buf.f||{}).igComment||'',cap:p.cap??resCap(p),ytTitle:t,ig:K==='ig',yt:K==='yt',tt:K==='tt'};
   const {ok,bad,ids}=await sendJobs(pubJobs(fd,vid,at),vid,say),b={...byId(id).buf,vid},fail={...(b.fail||{})};st.busy=false;
   if(ok.length){if(at&&at!==p.buf.at)b.atBy={...(b.atBy||{}),[n]:at};const i=b.to.indexOf(n);b.to=[...b.to];b.ids=[...b.ids];if(i<0){b.to.push(n);b.ids.push(ids[0])}else{b.to[i]=n;b.ids[i]=ids[0]}delete fail[n];delete b.synced}else fail[n]=bad[0][1];
@@ -960,6 +966,7 @@ document.addEventListener('click',async e=>{
   status('Saving online…');mutate(set,'Check-in '+(on?'reviewed':'reopened')).then(()=>status('Saved online ✓ · '+stamp(),'ok')).catch(()=>{status('Not saved, check your connection and try again','warn');load()});return}
  const ssk=e.target.closest('button[data-sskip]');if(ssk){const p=byId(ssk.dataset.sskip);if(p)change(p.id,{status:p.status==='missed'?'':'missed'});return}
  const sto=e.target.closest('button[data-story]');if(sto){const p=byId(sto.dataset.story);if(p)change(p.id,{status:p.status==='done'?'':'done'});return}
+ const pcn=e.target.closest('button[data-pubcan]');if(pcn){pubCancel(pcn.dataset.pubcan);return}
  const prm=e.target.closest('button[data-pubrm]');if(prm){const id=prm.dataset.pubrm;delete pubFile[id];vput(id);ls.del('upres');render();return}
  const pon=e.target.closest('button[data-postopen]');if(pon){const id=pon.dataset.postopen;postOpen.has(id)?postOpen.delete(id):postOpen.add(id);render();return}
  const tk=e.target.closest('button[data-tick]');if(tk){const [id,f]=tk.dataset.tick.split('|');const p=byId(id);if(p)change(id,f==='ig'?{status:p.status==='done'?'':'done'}:{[f]:!p[f]});return}
