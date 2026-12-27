@@ -452,7 +452,7 @@ function pubBox(p){
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${miss}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
- const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
+ const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(p.noYt?{yt:false}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
@@ -462,7 +462,7 @@ function pubBox(p){
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
 <div class="two"><label class="mut">Type<select class="inp" name="igType">${o('igType',[['reel','Reel'],['story','Story'],['post','Feed post']],'reel')}</select></label><label class="mut">First comment<input class="inp" name="igComment" dir="auto" value="${v('igComment')}"></label></div>
 <label class="mut"><input type="checkbox" name="igFeed"${c('igFeed')}> Show the reel on my grid too</label><p class="mut" style="margin:0">Facebook gets reels by itself (auto-share is on).</p></fieldset>
-<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="yt"${c('yt')}> YouTube</label></legend>
+<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="yt"${c('yt')}> YouTube</label></legend>${p.noYt?'<p class="mut sm" style="margin:0">Off for this reel: Buffer takes about one Short a day, and the 2 PM reel has it.</p>':''}
 <label class="mut">Title (up to 100, no &lt; or &gt;)<input class="inp" name="ytTitle" dir="auto" maxlength="100" value="${v('ytTitle',p.mytopic||p.topic)}"></label>
 <div class="two"><label class="mut">Type<select class="inp" name="ytType">${o('ytType',[['short','Short'],['regularVideo','Normal video']],'short')}</select></label><label class="mut">Who can see it<select class="inp" name="ytPriv">${o('ytPriv',[['public','Public'],['unlisted','Unlisted'],['private','Private']],'public')}</select></label></div>
 <div class="two"><label class="mut">Category<select class="inp" name="ytCat">${o('ytCat',[['17','Sports'],['26','Howto & Style'],['27','Education'],['22','People & Blogs']],'17')}</select></label><label class="mut" style="align-self:end"><input type="checkbox" name="ytNotify"${c('ytNotify')}> Notify subscribers</label></div></fieldset>
@@ -548,7 +548,7 @@ async function publish(form,saved){
  if(on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle)))return say('YouTube needs a title without < or >.');
  if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
  let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
- ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
+ ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:p.noYt?pubPref().yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
  const ctl=st.ctl={};st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
  try{
   const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
