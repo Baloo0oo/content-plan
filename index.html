@@ -296,8 +296,8 @@ window.splashDone=end;setTimeout(end,12000)})();
 const AUTH='https://ba10-planner.ba10coach.workers.dev',API=AUTH+'/gh/repos/Baloo0oo/content-plan-data/contents/',GCLIENT='927834481585-pare5efn61u9d4r5mf6ejmhp8h0oi26t.apps.googleusercontent.com';
 const D=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const DL=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
-const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Owner',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
-const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · scripted',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · green screen over the study screenshots',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
+const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Gym setup',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
+const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · talking video, show the thing you mean',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · green screen over the study screenshots',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 const $=id=>document.getElementById(id);
@@ -374,14 +374,15 @@ const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
 const byId=id=>data.posts.find(p=>p.id===id);
 const titleOf=p=>isBio(p)?(p.mine?(p.mytopic||'My own idea'):p.topic):(p.mytopic||p.topic);
-const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','weird':'Worth it or not?','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
+const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','weird':'Worth it or not?','gym':'If I opened a gym','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
 const isBio=p=>p.slot==='BIOMECH';
 // where it's filmed, how long it takes, how
 const HOW={'1':['at home','~30 min','You to camera + 2–3 screen recordings.'],'4':['at home','~20 min','Green screen.'],'cc':['at home','~30 min','Talking to camera, or biomech graphics for the force lessons.'],
  '5':['at home','~20 min','Green screen in front of the study screenshots (Research tab).'],'8':['at home','~30 min','Voiceover on the client\'s clips, name and face hidden.'],'r':['at home','~30 min','Optional. Green screen with the Reddit post behind you (no username).'],
  '2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],'b2':['at the gym, Tuesday','edit 3–4 h','Side-on, whole rep in frame, during your own workout.'],
- 'weird':['at the gym, Tuesday','edit 3–4 h','Film yourself doing the exercise: side-on, whole rep in frame.']};
+ 'weird':['at the gym, Tuesday','edit 3–4 h','Film yourself doing the exercise: side-on, whole rep in frame.'],
+ 'gym':['at the gym or at home','~30 min','You to camera. Show the machine, light, wall or corner you mean.']};
 const howOf=p=>HOW[suf(p)]||['at home','~30 min',''];
 const CTA='Call to action: one line, under 2 s, at the very end, then cut';
 const GUIDE={
@@ -391,13 +392,14 @@ const GUIDE={
  FORM:['The "before" clip','Your review: mark what you saw','The "after" clip',CTA],
  BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only',CTA],
  WEIRD:['Hook: show the weird exercise, ask «which muscle does it train?»','Which joints move, and which muscle does that','Where the load comes from, and the hardest point','Verdict: يستاهل ولا لأ؟ Can you load it and progress? What to do instead','Film it yourself. Never show or name who posted it',CTA],
+ GYM:['Hook: «لو فتحت جيم…» and the one decision this video is about','Your own view first: the why, from biomechanics or comfort','One number to back it. Say whose it is and which country (UK guide, US book)','Never say «the law in Egypt says…» unless a lawyer checked it','What an owner should do, and what a lifter should look for in a gym','No selling: no «كوتش», no link'],
  COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
  NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway',CTA],
  RESEARCH:['Hook: the finding in one line','Who was studied, for how long, how it was measured','The limits, in one line','What to do with it',CTA],
  TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway',CTA],
  LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
  REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway',CTA]};
-function guideOf(p){if(suf(p)==='weird')return GUIDE.WEIRD;if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
+function guideOf(p){if(suf(p)==='weird')return GUIDE.WEIRD;if(suf(p)==='gym')return GUIDE.GYM;if(p.slot==='COACHING')return suf(p)==='8'?(/form (check|review)/i.test(p.topic)?GUIDE.FORM:GUIDE.PROOF):GUIDE.SYSTEM;return GUIDE[p.slot]||null}
 function guideBlock(p){const g=guideOf(p);return g?`<p class="lbl">How the script goes</p><ol class="guide">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
 function det(key,label,inner){return `<details class="more" data-k="${esc(key)}"${openSet.has(key)?' open':''}><summary>${esc(label)}</summary><div class="dl">${inner}</div></details>`}
 function kv(k,v){return v?`<div><p class="k">${esc(k)}</p><p>${v}</p></div>`:''}
