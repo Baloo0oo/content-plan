@@ -385,13 +385,14 @@ const HOW={'1':['at home','~30 min','You to camera + 2–3 screen recordings.'],
  'gym':['at the gym or at home','~30 min','You to camera. Show the machine, light, wall or corner you mean.']};
 const howOf=p=>HOW[suf(p)]||['at home','~30 min',''];
 const CTA='Call to action: one line, under 2 s, at the very end, then cut';
+const CTAMID='Middle of the reel: put the «كوتش» line on screen for about 2 s while you keep talking';
 const GUIDE={
  REMAKE:['Pick one outlier from the swipe file (3x+ its creator\'s usual views)','Keep its hook pattern, pacing and format','Your topic, your own words (/ig-reel or /video-ideas writes it)',CTA],
  SYSTEM:['Hook: the problem your viewer has, in one line','Show the tool on screen (2–3 screen recordings)','What it changes for the client','30–45 s',CTA],
  PROOF:['Open with the result (the number or the "after")','Where they started','The 1–2 things you changed','Name and face hidden',CTA],
  FORM:['The "before" clip','Your review: mark what you saw','The "after" clip',CTA],
- BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only',CTA],
- WEIRD:['Hook: show the weird exercise, ask «which muscle does it train?»','Which joints move, and which muscle does that','Where the load comes from, and the hardest point','Verdict: يستاهل ولا لأ؟ Can you load it and progress? What to do instead','Film it yourself. Never show or name who posted it',CTA],
+ BIOMECH:['Hook: a question about the exercise','Show the rep with the graphic','The why, in one sentence','What to do with it in the gym. One idea only',CTAMID,CTA],
+ WEIRD:['Hook: show the weird exercise, ask «which muscle does it train?»','Which joints move, and which muscle does that','Where the load comes from, and the hardest point','Verdict: يستاهل ولا لأ؟ Can you load it and progress? What to do instead','Film it yourself. Never show or name who posted it',CTAMID,CTA],
  GYM:['Hook: «لو فتحت جيم…» and the one decision this video is about','Your own view first: the why, from biomechanics or comfort','One number to back it. Say whose it is and which country (UK guide, US book)','Never say «the law in Egypt says…» unless a lawyer checked it','What an owner should do, and what a lifter should look for in a gym','No selling: no «كوتش», no link'],
  COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
  NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway',CTA],
@@ -598,7 +599,7 @@ function details(p){
  const r=p.slot==='REDDIT'?(data.reddit||{})[p.week]:null;
  let h=ideaInput(p)+kv('Notes',esc(p.note||''));
  if(p.options)h+=`<div><p class="k">This week's studies (pick one)</p><pre dir="rtl">${esc(p.options)}</pre><button class="btn btn2" type="button" data-tabgo="research" style="margin-top:8px">Open the Research tab</button></div>`;
- if(p.cta)h+=`<div><p class="k">End the video with (one call to action)</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`;
+ if(p.cta)h+=`<div><p class="k">${isBio(p)?'On screen mid-reel, first line of the caption, and said at the end (one call to action)':'End the video with (one call to action)'}</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`;
  if(r){const u=safeUrl(r.url);h+=kv('Reddit post',`${esc(r.topic)} · ${esc(r.sub)} · ${esc(r.comments)} comments${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">open</a>`:''}`)+kv('Angle',esc(r.angle||''))}
  h+=scriptBits(p)+moveSelect(p);
  if(p.status==='done'){h+=`<div><p class="k">Results</p>${p.ig?igGrid(p.ig,igDay(p.week,p.day),p):'<p class="mut" style="margin:0">Its numbers come in on their own. Nothing to fill in.</p>'}</div>`}
