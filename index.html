@@ -606,7 +606,7 @@ function details(p){
  return h}
 // a post can carry several ideas (p.ideas, p.pick): the viral check adds new ones instead of overwriting; he flips between them and approves one
 const ideasN=p=>(p.ideas||[]).length;
-function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.mine)return '';const k=p.pick||0,it=p.ideas[k]||{},src=it.from==='viral'?'new idea from the viral check'+(it.date?' ('+fmt(new Date(it.date+'T12:00:00'))+')':''):'the original plan';
+function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.mine)return '';const k=p.pick||0,it=p.ideas[k]||{},src=it.from==='viral'||it.from==='audience'?'new idea from the '+(it.from==='viral'?'viral check':'audience research')+(it.date?' ('+fmt(new Date(it.date+'T12:00:00'))+')':''):'the original plan';
  if(p.ideaOk)return `<div class="alts ok"><span>✓ Idea ${k+1} of ${n} approved</span><button type="button" class="lk" data-altok="${esc(p.id)}">Change</button></div>`;
  return `<div class="alts"><button type="button" class="nav" data-alt="${esc(p.id)}|-1" aria-label="Previous idea">‹</button><span>Idea ${k+1} of ${n} · ${esc(src)}</span><button type="button" class="nav" data-alt="${esc(p.id)}|1" aria-label="Next idea">›</button><button type="button" class="btn" data-altok="${esc(p.id)}">Use this idea</button></div>`}
 function postCard(p,today){
