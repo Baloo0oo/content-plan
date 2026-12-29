@@ -297,7 +297,7 @@ const AUTH='https://ba10-planner.ba10coach.workers.dev',API=AUTH+'/gh/repos/Balo
 const D=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const DL=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
 const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Gym setup',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
-const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · talking video, show the thing you mean',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · voice-over story on your own footage',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
+const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · talking video, show the thing you mean',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · read the written script as a voice-over on your own footage',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 const $=id=>document.getElementById(id);
@@ -396,7 +396,7 @@ const GUIDE={
  GYM:['Hook: «لو فتحت جيم…» and the one decision this video is about','Your own view first: the why, from biomechanics or comfort','One number to back it. Say whose it is and which country (UK guide, US book)','Never say «the law in Egypt says…» unless a lawyer checked it','What an owner should do, and what a lifter should look for in a gym','No selling: no «كوتش», no link'],
  COACHED:['Name the concept','One exercise as the example','The mistake coaches make with it','The takeaway. No selling'],
  NUTRITION:['Hook: a number or a myth','The fact, with the source on screen','An Egyptian food example','Takeaway',CTA],
- RESEARCH:['First frame: one line on screen that names the situation. Not “a study found”','Tell one real story: yours, or a client’s without the name','The turn: what you believed, then what changed it','The study, once, in the middle: one sentence, one number','What to do with it in the gym. The study details go in the caption',CTA],
+ RESEARCH:['First line: the exact question the study answers. Say what it measured, nothing bigger','What most coaches and gym people say about it','The study in the middle, as gossip: who they were, what they did, for how long','What came out, with the number. Was the gym talk right?','What to do with it in the gym. The study details go in the caption',CTA],
  TRAINING:['Hook: the myth or the mistake','2–3 short points','Takeaway',CTA],
  LIFE:['One idea only','Your own story, 2–3 lines','The lesson','A question for the comments. No selling'],
  REDDIT:['Read the question (post on screen, no username)','Your answer in 3 points','Takeaway',CTA]};
