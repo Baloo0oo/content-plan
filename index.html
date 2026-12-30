@@ -184,6 +184,9 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
 body.on-pub{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #v-publish{max-width:680px}#v-publish h2.sec{font:800 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 -4px}
 @media(min-width:900px){.pubgo{bottom:24px;inset-inline-end:24px}body{padding-bottom:96px}body.on-pub{padding-bottom:30px}}
+/* breathing room: a label or description line never sits tight against the field, box or button under it */
+label>:is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,button.dtp){display:block;margin-top:6px}
+.k+:is(.inp,pre,textarea,select,input){margin-top:6px}p+.btn,p+pre{margin-top:10px}.pst-h .btn{margin-top:6px}
 </style>
 </head>
 <body>
