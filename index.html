@@ -461,7 +461,7 @@ function pubBox(p){
    if(x&&x.s==='sent')return bar(100,'ok',`Posted ✓${safeUrl(x.link)?` · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''}`);
    if(x&&x.s==='error')return bar(100,'bad','Failed: '+esc(errTxt(x.err)))+again(n);
    const due=(p.buf.atBy||{})[n]||p.buf.at;if(due&&new Date(due)>Date.now())return bar(15,'','Scheduled for '+new Date(due).toLocaleTimeString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}));
-   if(!x||x.s!=='sending')return bar(30,'run',/^yt-/.test(id)?'Sent to YouTube…':'Sent, waiting to post…');
+   if(!x||x.s!=='sending')return bar(30,'run',/^yt-/.test(id)?'Sent to YouTube…':/^ig-/.test(id)?'Instagram is preparing the video…':'Sent, waiting to post…');
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${miss}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
@@ -550,6 +550,11 @@ async function bufFind(ch,vid){try{const j=await bufGql('query($o:OrganizationId
 // Buffer can answer "error" or time out after it took the post, so look before sending again; never sends twice without a clear "not there"
 async function sendJobs(jobs,vid,say){const ok=[],bad=[],ids=[],nap=ms=>new Promise(r=>setTimeout(r,ms));
  for(const [n,inp] of jobs){let msg='',id='';
+  // a reel posted now goes straight to Instagram; if the planner's Instagram key is not set up, Buffer posts it as before
+  if(inp.channelId===BUF.ig&&!inp.dueAt&&inp.metadata.instagram.type==='reel'){say('Sending to Instagram…');let j=null;
+   try{const r=await fetch(AUTH+'/meta/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org,text:inp.text,feed:inp.metadata.instagram.shouldShareToFeed})});j=r.status===404||r.status===403?{off:true}:await r.json()}catch(e){}
+   if(j&&j.id){ok.push(n);ids.push('ig-'+j.id);continue}
+   if(!(j&&j.off)){bad.push([n,(j&&j.error)||'the connection dropped before Instagram answered. Try again: nothing was posted']);continue}}
   if(inp.channelId===BUF.yt){say('Sending to YouTube… this can take a minute.');let j=null;const y=inp.metadata.youtube;
    try{j=await (await fetch(AUTH+'/yt/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org,title:y.title,text:inp.text,privacy:y.privacy,cat:y.categoryId,notify:y.notifySubscribers,at:inp.dueAt||null})})).json()}catch(e){}
    if(j&&j.id){ok.push(n);ids.push('yt-'+j.id)}else bad.push([n,(j&&j.error)||'the connection dropped before YouTube answered. Try again: it checks first, so it never posts twice']);continue}
@@ -620,8 +625,9 @@ async function bufSync(){
   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:'query{'+ids.map((id,i)=>`p${i}:post(input:{id:"${id}"}){id status channelService externalLink error{message}}`).join(' ')+'}'})});
   const j=ids.length?await r.json():{},got={};Object.values(j.data||{}).forEach(x=>{if(x)got[x.id]=x});
   const yi=L.flatMap(p=>p.buf.ids).filter(x=>/^yt-/.test(x));if(yi.length){const y=await (await fetch(AUTH+'/yt/status?ids='+yi.map(x=>x.slice(3)).join(','),{headers:{'Authorization':'Bearer '+key}})).json();(y.items||[]).forEach(x=>got['yt-'+x.id]={id:'yt-'+x.id,status:x.s,channelService:'youtube',externalLink:x.link,error:x.err?{message:x.err}:null})}
+  const gi=L.flatMap(p=>p.buf.ids.filter(x=>/^ig-/.test(x)).map(x=>({id:x.slice(3),comment:(p.buf.f||{}).igComment||''})));if(gi.length){const y=await (await fetch(AUTH+'/meta/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({items:gi})})).json();(y.items||[]).forEach(x=>got['ig-'+x.id]={id:'ig-'+x.id,status:x.s,channelService:'instagram',externalLink:x.link,error:x.err?{message:x.err}:null})}
   for(const p of L){const st={...(p.buf.st||{})},f={};
-   for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||'',err:(x.error&&x.error.message)||''};
+   for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||(st[id]&&st[id].link)||'',err:(x.error&&x.error.message)||''};
     if(x.status==='sent'){if(x.channelService==='instagram')f.status='done';if(x.channelService==='tiktok')f.tiktok=true;if(x.channelService==='youtube')f.shorts=true}}
    const fin=p.buf.ids.every(id=>st[id]&&(st[id].s==='sent'||st[id].s==='error'));const nb={...p.buf,st,...(fin?{synced:true}:{})};
    if(JSON.stringify(nb)!==JSON.stringify(p.buf)||Object.keys(f).some(k=>p[k]!==f[k]))change(p.id,{...f,buf:nb})}
@@ -1029,7 +1035,12 @@ document.addEventListener('click',async e=>{
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('form[data-pub]');if(f){e.preventDefault();f.dataset.pub===OWND?ownSend(f):publish(f)}const g=e.target.closest('form[data-pubre]');if(g){e.preventDefault();pubRetry(g)}});
+// A page left open, or the Home Screen app, can be an older version that still sends the old way. When a newer one is live it is
+// loaded: on coming back to the page, every 5 minutes, and always before anything is sent. Typed text and the chosen video survive a reload.
+async function fresh(){try{if(Object.values(pubSt).some(x=>x.busy))return false;const r=await fetch('./index.html?h='+Date.now(),{method:'HEAD',cache:'no-store'}),lm=r.headers.get('Last-Modified');
+  if(lm&&new Date(lm)-new Date(document.lastModified)>5000&&sessionStorage.getItem('fresh')!==lm){sessionStorage.setItem('fresh',lm);location.reload();return true}}catch(e){}return false}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fresh()});setInterval(fresh,300000);
+document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-pub]'),g=e.target.closest('form[data-pubre]');if(!f&&!g)return;e.preventDefault();if(await fresh())return;if(f)f.dataset.pub===OWND?ownSend(f):publish(f);else pubRetry(g)});
 document.addEventListener('input',e=>{const f=e.target.closest('form[data-pub]');if(f&&e.target.name){const d=pubD[f.dataset.pub]=pubD[f.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
 document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pubfile]');if(pf){const f=pf.closest('form[data-pub]');if(f&&pf.files[0]){pubFile[f.dataset.pub]=pf.files[0];vput(f.dataset.pub,pf.files[0]);render()}}
  const pc=e.target.closest('form[data-pub]');if(pc&&e.target.name){const d=pubD[pc.dataset.pub]=pubD[pc.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
