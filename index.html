@@ -21,7 +21,7 @@
 ::selection{background:var(--acc);color:var(--accink)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.5 Inter,Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+body{font:16px/1.5 Inter,Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(156px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font-family:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 18px}
@@ -178,6 +178,12 @@ details.hw{padding:4px 16px}details.hw .card{background:var(--card2);margin:10px
  .side{display:block;position:sticky;top:70px}
  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
 }
+
+.pubgo{position:fixed;inset-inline-end:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:19;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--acc);color:var(--accink);font:700 15px Inter,Cairo,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 8px 24px #000a}
+.pubgo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pubgo:active{transform:scale(.97)}.pubgo[hidden],body.on-pub .pubgo{display:none}
+body.on-pub{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#v-publish{max-width:680px}#v-publish h2.sec{font:800 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 -4px}
+@media(min-width:900px){.pubgo{bottom:24px;inset-inline-end:24px}body{padding-bottom:96px}body.on-pub{padding-bottom:30px}}
 </style>
 </head>
 <body>
@@ -229,6 +235,7 @@ window.splashDone=end;setTimeout(end,12000)})();
 <button role="tab" data-tab="reddit" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z"/></svg>Reddit</button>
 <button role="tab" data-tab="stats" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></svg>Stats</button>
 </nav>
+<button class="pubgo" type="button" data-pubgo hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Publish</button>
 <div class="wrap">
 <header><p class="mut" id="hdate">BA10 Planner</p><h1 id="htitle">Loading…</h1><button class="back" type="button" id="back" hidden>‹ Back to today</button><p id="status">Loading…</p></header>
 
@@ -251,6 +258,7 @@ window.splashDone=end;setTimeout(end,12000)})();
 <div id="extras"></div>
 </section>
 
+<section class="view" id="v-publish" hidden><div id="pubview"></div></section>
 <section class="view" id="v-research" hidden><div id="reslist"></div></section>
 
 <section class="view" id="v-reddit" hidden><div class="grid2">
@@ -296,7 +304,7 @@ window.splashDone=end;setTimeout(end,12000)})();
 const AUTH='https://ba10-planner.ba10coach.workers.dev',API=AUTH+'/gh/repos/Baloo0oo/content-plan-data/contents/',GCLIENT='927834481585-pare5efn61u9d4r5mf6ejmhp8h0oi26t.apps.googleusercontent.com';
 const D=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const DL=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
-const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Gym setup',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner"};
+const S={LIFE:'Life video',COACHING:'Coaching',BIOMECH:'Biomech',OWNER:'Gym setup',NUTRITION:'Nutrition',RESEARCH:'New research',WORKOUT:'Workout',TRAINING:'Training',REDDIT:'Reddit (extra)',FILM:'Filming',STORY:'Stories',COACHED:"Coach's corner",OWN:'Extra video'};
 const EFF={LIFE:'Talking video, outside or at home',OWNER:'Low · talking video, show the thing you mean',BIOMECH:'High · 3–4 h in the video maker with Claude',NUTRITION:'Low-medium · green screen',RESEARCH:'Low-medium · read the written script as a voice-over on your own footage',WORKOUT:'Low · no edit',TRAINING:'Low-medium · green screen',REDDIT:'Extra · green screen over the post',COACHING:'Medium · screen recordings',COACHED:'Course build-up · talking or biomech graphics'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
@@ -360,7 +368,7 @@ function change(id,fields){
  Object.assign(p,fields);pending[id]={...(pending[id]||{}),...fields};savePending();render();
  status('Saving online…');clearTimeout(flushT);flushT=setTimeout(flush,700);
 }
-function show(on){$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='BA10 Planner';status('Signed out','warn');gsi()}}
+function show(on){document.querySelectorAll('.pubgo').forEach(b=>b.hidden=!on);$('setup').hidden=on;$('tabs').hidden=!on;document.querySelectorAll('.view').forEach(v=>v.hidden=!on||v.id!=='v-'+tab);if(!on){$('htitle').textContent='BA10 Planner';status('Signed out','warn');gsi()}}
 function weeks(){return [...new Set(data.posts.map(p=>p.week))].sort()}
 const wkOf=x=>{const m=new Date(x);m.setDate(m.getDate()-((m.getDay()+1)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0')};
 function pickToday(){cur=wkOf(new Date());sel=todayIdx()}
@@ -372,7 +380,8 @@ const nextDay=(w,d)=>d<6?[w,d+1]:[wkOf(dayDate(w,7)),0];
 const suf=p=>p.kind||(p.id.match(/^\d{4}-\d{2}-\d{2}-(.+)$/)||[])[1]||'';   // ids made in the app (res-…) have no date part
 const postsOf=(w,d)=>data.posts.filter(p=>p.week===w&&p.day===d&&p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK').sort((a,b)=>(a.optional?1:0)-(b.optional?1:0)||a.order-b.order);
 const storyOf=(w,d)=>data.posts.find(p=>p.week===w&&p.day===d&&p.slot==='STORY');
-const byId=id=>data.posts.find(p=>p.id===id);
+const OWND='own-draft',ownDraft=()=>({id:OWND,week:wkOf(new Date()),day:todayIdx(),slot:'OWN',time:'',topic:''});
+const byId=id=>id===OWND?ownDraft():data.posts.find(p=>p.id===id);
 const titleOf=p=>isBio(p)?(p.mine?(p.mytopic||'My own idea'):p.topic):(p.mytopic||p.topic);
 const KIND={'1':'Inside the system','4':'Nutrition','cc':"Coach's corner",'5':'Research','2':'Iron Mechanics','b2':'Who wins?','weird':'Worth it or not?','gym':'If I opened a gym','8':'Real result','r':'Reddit question','0':'Life video','7':'Training tips'};
 const kindOf=p=>KIND[suf(p)]||S[p.slot]||p.slot;
@@ -453,7 +462,7 @@ function pubBox(p){
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${miss}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
- const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(p.noYt?{yt:false}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
+ const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(p.noYt?{yt:false}:{}),...(p.slot==='OWN'?{ig:true,yt:true,tt:true,mode:'now'}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
@@ -541,15 +550,28 @@ async function sendJobs(jobs,vid,say){const ok=[],bad=[],ids=[],nap=ms=>new Prom
    if(f){id=f;break}if(f===null||(j&&!/unexpected|timeout|timed out|abort|try again|unavailable|internal/i.test(msg)))break}
   if(id){ok.push(n);ids.push(id)}else bad.push([n,msg])}
  return {ok,bad,ids}}
+// what stops a send, in words for him; '' when it can go
+function pubBad(fd,f){const on=k=>!!fd[k],x=new Date(fd.when);
+ return !f?'Choose the video first.':f.size>100*1048576?'That video is over 100 MB. Export it smaller and try again.':!on('ig')&&!on('yt')&&!on('tt')?'Tick at least one platform.'
+  :on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle))?'YouTube needs a title without < or >.':on('yt')&&/[<>]/.test(fd.cap)?'YouTube does not allow < or > in the caption.'
+  :fd.mode==='at'&&(isNaN(x)||x<Date.now()+120000)?'Pick a time at least 2 minutes from now, or choose Post now.':''}
+// Publish button: a video that is not on the plan. Saved as an optional post on the day it goes out, then sent like any other.
+async function ownSend(form){const fd=Object.fromEntries(new FormData(form)),f=pubFile[OWND],say=t=>{pubSt[OWND]={msg:t};pubUI(OWND)};
+ if(pubSt[OWND]&&pubSt[OWND].busy)return;const bad=pubBad(fd,f);if(bad)return say(bad);
+ const w=fd.mode==='at'?new Date(fd.when):new Date(),p={id:'own-'+Date.now().toString(36),week:wkOf(w),day:(w.getDay()+1)%7,slot:'OWN',order:9,time:'',topic:(fd.ytTitle||'').trim()||(fd.cap||'').trim().split('\n')[0].slice(0,80)||'Extra video',optional:true,status:''};
+ pubSt[OWND]={busy:true,msg:'Saving…'};pubUI(OWND);
+ try{await mutate(d=>d.posts.push(p),'Extra video '+p.id)}catch(e){return say('Could not save it. Check your connection and try again.')}
+ pubFile[p.id]=f;if(pubD[OWND])pubD[p.id]=pubD[OWND];delete pubFile[OWND];delete pubD[OWND];delete pubSt[OWND];pubSave();vput(p.id,f);vput(OWND);publish(null,{id:p.id,fd});render()}
+const ownWhen=p=>pubSt[p.id]&&pubSt[p.id].busy?'Sending…':p.buf?(p.buf.at&&new Date(p.buf.at)>Date.now()?'Scheduled for '+new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'Sent to '+p.buf.to.join(', ')):'Not sent yet';
+function ownMini(p){return `<div class="card post"><div class="lbl"><span class="tag post">EXTRA</span>${esc(ownWhen(p))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>Extra video, not on the plan</span></div><button class="btn btn2" type="button" data-pubgo>Open in Publish</button></div>`}
+function ownCard(p){const busy=pubSt[p.id]&&pubSt[p.id].busy;return `<div class="card post"><div class="lbl"><span class="tag post">EXTRA</span>${esc(ownWhen(p))} · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div>${pubBox(p)}${p.buf||busy?'':`<button class="btn btn2" type="button" data-ownrm="${esc(p.id)}" style="margin-top:8px">Remove this draft</button>`}</div>`}
+function drawPub(){const own=data.posts.filter(p=>p.slot==='OWN').sort((a,b)=>a.id<b.id?1:-1),open=own.filter(p=>!p.buf),sent=own.filter(p=>p.buf).slice(0,6),sec=t=>`<h2 class="sec">${t}</h2>`;
+ $('pubview').innerHTML=(open.length?ownCard(open[0]):`<div class="card post"><div class="lbl"><span class="tag post">NEW</span>Any video, not on today's plan</div><p class="mut" style="margin:6px 0 12px">All three accounts are ticked. Untick one to leave it out.</p>${pubBox(ownDraft())}</div>`)+(sent.length?sec('Sent from here')+sent.map(ownCard).join(''):'')}
 async function publish(form,saved){
  const id=saved?saved.id:form.dataset.pub,p=byId(id),f=pubFile[id],fd=saved?saved.fd:Object.fromEntries(new FormData(form));
  if(pubSt[id]&&pubSt[id].busy)return;pubSt[id]={};const st=pubSt[id],say=t=>{st.msg=t;pubUI(id)};const on=k=>!!fd[k];
- if(!f)return say('Choose the video first.');if(f.size>100*1048576)return say('That video is over 100 MB. Export it smaller and try again.');
- if(!on('ig')&&!on('yt')&&!on('tt'))return say('Tick at least one platform.');
- if(on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle)))return say('YouTube needs a title without < or >.');
- if(on('yt')&&/[<>]/.test(fd.cap))return say('YouTube does not allow < or > in the caption.');
- let at=null;if(fd.mode==='at'){const x=new Date(fd.when);if(isNaN(x)||x<Date.now()+120000)return say('Pick a time at least 2 minutes from now, or choose Post now.');at=x.toISOString()}
- ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:p.noYt?pubPref().yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
+ const bad=pubBad(fd,f);if(bad)return say(bad);const at=fd.mode==='at'?new Date(fd.when).toISOString():null;
+ if(p.slot!=='OWN')ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:p.noYt?pubPref().yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
  const ctl=st.ctl={};st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
  try{
   const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
@@ -610,6 +632,7 @@ function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.mine)return ''
  if(p.ideaOk)return `<div class="alts ok"><span>✓ Idea ${k+1} of ${n} approved</span><button type="button" class="lk" data-altok="${esc(p.id)}">Change</button></div>`;
  return `<div class="alts"><button type="button" class="nav" data-alt="${esc(p.id)}|-1" aria-label="Previous idea">‹</button><span>Idea ${k+1} of ${n} · ${esc(src)}</span><button type="button" class="nav" data-alt="${esc(p.id)}|1" aria-label="Next idea">›</button><button type="button" class="btn" data-altok="${esc(p.id)}">Use this idea</button></div>`}
 function postCard(p,today){
+ if(p.slot==='OWN')return ownMini(p);
  const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
  const lbl=done?(p.tiktok&&p.shorts?'Posted ✓':'Posted on '+['Instagram',p.tiktok&&'TikTok',p.shorts&&'YouTube'].filter(Boolean).join(' and ')):skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':(p.buf?' · scheduled ✓':'')}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
@@ -752,22 +775,23 @@ function frameTimes(s,ps){const T=sl=>{const p=ps.find(x=>x.slot===sl);return p?
 function dayOrder(ps,s,td){const P=ps.map(p=>({t:tmin(p.time)??1e4,h:postCard(p,td)}));if(!s||!(s.frames||[]).length)return P.map(x=>x.h).join('');
  const ft=frameTimes(s,ps),G=[];ft.forEach((t,i)=>{const after=P.filter(x=>x.t<=t).length,g=G.at(-1);if(g&&g.after===after)g.idx.push(i);else G.push({after,t,idx:[i]})});
  return [...P.map(x=>({t:x.t,o:0,h:x.h})),...G.map((g,k)=>({t:g.t,o:1,h:storyLine(s,g.idx,k+1)}))].sort((a,b)=>a.t-b.t||a.o-b.o).map(x=>x.h).join('')}
-function chip(p){if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(preStart(p))return '';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
+function chip(p){if(p.slot==='OWN')return `<span class="st${p.buf?' ok':''}">${p.buf?'Sent':'Not sent'}</span>`;if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(preStart(p))return '';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
 function weekList(w){
  return `<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
-  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small>${ideasN(p)>1&&!p.ideaOk&&p.status!=='done'?`<small class="alt">${ideasN(p)} ideas: pick one</small>`:''}</span>${chip(p)}</button>`).join('')}).join('')}</div>`}
+  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional&&p.slot!=='OWN'?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small>${ideasN(p)>1&&!p.ideaOk&&p.status!=='done'?`<small class="alt">${ideasN(p)} ideas: pick one</small>`:''}</span>${chip(p)}</button>`).join('')}).join('')}</div>`}
 function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);if(from<START)from.setTime(START);
  return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){
  if(!cur)pickToday();
  if(tab==='research'&&res)drawResearch();
- const td=isToday(cur,sel);const ps=postsOf(cur,sel);const [nw,nd]=nextDay(cur,sel);const tm=postsOf(nw,nd).filter(p=>!p.status);
+ drawPub();
+ const td=isToday(cur,sel);const ps=postsOf(cur,sel);const [nw,nd]=nextDay(cur,sel);const tm=postsOf(nw,nd).filter(p=>!p.status&&p.slot!=='OWN');
  const toPost=ps.filter(p=>!p.status&&!p.optional).length,toFilm=tm.filter(p=>!isBio(p)&&!p.optional&&!p.buf).length;
- $('back').hidden=tab!=='today'||td;
+ $('back').hidden=tab!=='publish'&&(tab!=='today'||td);
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?'':' · not today'}`;
  const parts=[],toCk=td?(data.checkins||[]).filter(x=>x.sub&&!x.rev).length:0;if(toCk)parts.push(`${toCk} check-in${toCk>1?'s':''}`);if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
- $('htitle').textContent=tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
+ $('htitle').textContent=tab==='publish'?'Publish a video':tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
  let h='';
  const s=storyOf(cur,sel),sec=t=>`<h2 class="sec">${t}</h2>`;
  if(td)h+=ckCard();
@@ -943,13 +967,15 @@ function shareOrZip(files,name,note){
  if(!window.JSZip){say('Preparing the download… tap again in a second.');const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';document.head.appendChild(s);return}
  const z=new JSZip();files.forEach(f=>z.file(f.name,f));z.generateAsync({type:'blob'}).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.zip';document.body.appendChild(a);a.click();a.remove();say('Downloaded '+name+'.zip')});
 }
-function setTab(t){tab=t;if(t==='research')loadResearch();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
+function setTab(t){tab=t;document.body.classList.toggle('on-pub',t==='publish');if(t==='research')loadResearch();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);render();window.scrollTo(0,0)}
 function stepWeek(n){const ws=weeks(),i=ws.indexOf(cur)+n;if(i<0||i>=ws.length)return;cur=ws[i];sel=isToday(cur,todayIdx())?todayIdx():0;render()}
-$('tabs').addEventListener('click',async e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const same=b.dataset.tab===tab;if(b.dataset.tab==='today'&&upLast&&byId(upLast)){const p=byId(upLast);cur=p.week;sel=p.day;openSet.add('pub:'+p.id);if(!pubSt[upLast]||!pubSt[upLast].busy)upLast=null;upPill();setTab('today');const f=document.querySelector('form[data-pub="'+CSS.escape(p.id)+'"],[data-k="pub:'+CSS.escape(p.id)+'"]');if(f)f.scrollIntoView({block:'center'});return}
+$('tabs').addEventListener('click',async e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const same=b.dataset.tab===tab;if(b.dataset.tab==='today'&&upLast&&byId(upLast)){const p=byId(upLast);if(p.slot==='OWN'){if(!pubSt[upLast]||!pubSt[upLast].busy)upLast=null;upPill();setTab('publish');return}cur=p.week;sel=p.day;openSet.add('pub:'+p.id);if(!pubSt[upLast]||!pubSt[upLast].busy)upLast=null;upPill();setTab('today');const f=document.querySelector('form[data-pub="'+CSS.escape(p.id)+'"],[data-k="pub:'+CSS.escape(p.id)+'"]');if(f)f.scrollIntoView({block:'center'});return}
  if(b.dataset.tab==='today'&&same)pickToday();setTab(b.dataset.tab);
  if(same&&key&&!saving&&!b.classList.contains('spin')){const sv=b.querySelector('svg'),old=sv.innerHTML;sv.innerHTML='<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>';b.classList.add('spin');status('Refreshing…','');try{Object.keys(pending).length?await flush():await load(false)}finally{sv.innerHTML=old;b.classList.remove('spin')}}});
 $('prevwk').addEventListener('click',()=>stepWeek(-1));$('nextwk').addEventListener('click',()=>stepWeek(1));
-$('back').addEventListener('click',()=>{pickToday();render();window.scrollTo(0,0)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-pubgo]'))return setTab('publish');
+ const r=e.target.closest('[data-ownrm]');if(r){const id=r.dataset.ownrm;if(pubSt[id]&&pubSt[id].busy)return;delete pubFile[id];delete pubD[id];pubSave();vput(id);mutate(d=>{d.posts=d.posts.filter(x=>x.id!==id)},'Remove extra video '+id).catch(()=>status('Not removed, check your connection and try again','warn'))}});
+$('back').addEventListener('click',()=>{pickToday();tab==='publish'?setTab('today'):render();window.scrollTo(0,0)});
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d.matches&&d.matches('details[data-k]')))return;if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k);
  if(d.open)d.querySelectorAll('.slides[data-bg]').forEach(loadBg)},true);
 async function copyBtn(b,txt){const was=b.textContent;try{await navigator.clipboard.writeText(txt||'');b.textContent='Copied ✓'}catch(err){b.textContent='Copy failed: select the text instead'}setTimeout(()=>{b.textContent=was},2000)}
@@ -990,7 +1016,7 @@ document.addEventListener('click',async e=>{
  const cdm=e.target.closest('button[data-copydm]');if(cdm){copyBtn(cdm,DMTEXT);return}
  const ct=e.target.closest('button[data-copyt]');if(ct){const [sid,i]=ct.dataset.copyt.split('|');const s=byId(sid);const f=s&&s.frames?s.frames[+i]:null;copyBtn(ct,f&&f.text);return}
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('form[data-pub]');if(f){e.preventDefault();publish(f)}const g=e.target.closest('form[data-pubre]');if(g){e.preventDefault();pubRetry(g)}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-pub]');if(f){e.preventDefault();f.dataset.pub===OWND?ownSend(f):publish(f)}const g=e.target.closest('form[data-pubre]');if(g){e.preventDefault();pubRetry(g)}});
 document.addEventListener('input',e=>{const f=e.target.closest('form[data-pub]');if(f&&e.target.name){const d=pubD[f.dataset.pub]=pubD[f.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
 document.addEventListener('change',e=>{const pf=e.target.closest('input[data-pubfile]');if(pf){const f=pf.closest('form[data-pub]');if(f&&pf.files[0]){pubFile[f.dataset.pub]=pf.files[0];vput(f.dataset.pub,pf.files[0]);render()}}
  const pc=e.target.closest('form[data-pub]');if(pc&&e.target.name){const d=pubD[pc.dataset.pub]=pubD[pc.dataset.pub]||{};d[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;pubSave()}});
