@@ -462,7 +462,7 @@ function pubBox(p){
    if(x&&x.s==='inbox')return bar(100,'ok','In your TikTok inbox ✓ · open TikTok, add the caption and post');
    if(x&&x.s==='error')return bar(100,'bad','Failed: '+esc(errTxt(x.err)))+again(n);
    const due=(p.buf.atBy||{})[n]||p.buf.at;if(due&&new Date(due)>Date.now())return bar(15,'','Scheduled for '+new Date(due).toLocaleTimeString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}));
-   if(!x||x.s!=='sending')return bar(30,'run',/^yt-/.test(id)?'Sent to YouTube…':/^ig-/.test(id)?'Instagram is preparing the video…':/^tt-/.test(id)?'Sending to your TikTok drafts…':'Sent, waiting to post…');
+   if(!x||x.s!=='sending')return bar(30,'run',/^yt-/.test(id)?'Sent to YouTube…':/^ig-/.test(id)?'Instagram is preparing the video… it posts by itself':/^tt-/.test(id)?'Sending to your TikTok drafts…':'Sent, waiting to post…');
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
   return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${miss}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
@@ -551,14 +551,14 @@ async function bufFind(ch,vid){try{const j=await bufGql('query($o:OrganizationId
 // Buffer can answer "error" or time out after it took the post, so look before sending again; never sends twice without a clear "not there"
 async function sendJobs(jobs,vid,say){const ok=[],bad=[],ids=[],nap=ms=>new Promise(r=>setTimeout(r,ms));
  for(const [n,inp] of jobs){let msg='',id='';
-  // a reel posted now goes straight to Instagram; if the planner's Instagram key is not set up, Buffer posts it as before
-  if(inp.channelId===BUF.ig&&!inp.dueAt&&inp.metadata.instagram.type==='reel'){say('Sending to Instagram…');let j=null;
-   try{const r=await fetch(AUTH+'/meta/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org,text:inp.text,feed:inp.metadata.instagram.shouldShareToFeed})});j=r.status===404||r.status===403?{off:true}:await r.json()}catch(e){}
+  // a reel goes straight to Instagram, now or at its time (the Worker's timer publishes it); if that is not set up, Buffer posts it as before
+  if(inp.channelId===BUF.ig&&inp.metadata.instagram.type==='reel'){say('Sending to Instagram…');let j=null;
+   try{const r=await fetch(AUTH+'/meta/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org,text:inp.text,feed:inp.metadata.instagram.shouldShareToFeed,comment:inp.metadata.instagram.firstComment||'',at:inp.dueAt||null})});j=r.status===404||r.status===403?{off:true}:await r.json()}catch(e){}
    if(j&&j.id){ok.push(n);ids.push('ig-'+j.id);continue}
    if(!(j&&j.off)){bad.push([n,(j&&j.error)||'the connection dropped before Instagram answered. Try again: nothing was posted']);continue}}
   // TikTok, sent now, goes to his TikTok inbox as a draft through his own TikTok app; he posts it there (caption is added in TikTok)
-  if(inp.channelId===BUF.tt&&!inp.dueAt){say('Sending to your TikTok drafts… this can take a minute.');let j=null;
-   try{const r=await fetch(AUTH+'/tt/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org})});j=r.status===404||r.status===403?{off:true}:await r.json()}catch(e){}
+  if(inp.channelId===BUF.tt){say(inp.dueAt?'Setting up the TikTok draft…':'Sending to your TikTok drafts… this can take a minute.');let j=null;
+   try{const r=await fetch(AUTH+'/tt/post',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({vid,org:BUF.org,at:inp.dueAt||null})});j=r.status===404||r.status===403?{off:true}:await r.json()}catch(e){}
    if(j&&j.id){ok.push(n);ids.push('tt-'+j.id);continue}
    if(!(j&&j.off)){bad.push([n,(j&&j.error)||'the connection dropped before TikTok answered. Check your TikTok inbox before trying again']);continue}}
   if(inp.channelId===BUF.yt){say('Sending to YouTube… this can take a minute.');let j=null;const y=inp.metadata.youtube;
@@ -631,7 +631,7 @@ async function bufSync(){
   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:'query{'+ids.map((id,i)=>`p${i}:post(input:{id:"${id}"}){id status channelService externalLink error{message}}`).join(' ')+'}'})});
   const j=ids.length?await r.json():{},got={};Object.values(j.data||{}).forEach(x=>{if(x)got[x.id]=x});
   const yi=L.flatMap(p=>p.buf.ids).filter(x=>/^yt-/.test(x));if(yi.length){const y=await (await fetch(AUTH+'/yt/status?ids='+yi.map(x=>x.slice(3)).join(','),{headers:{'Authorization':'Bearer '+key}})).json();(y.items||[]).forEach(x=>got['yt-'+x.id]={id:'yt-'+x.id,status:x.s,channelService:'youtube',externalLink:x.link,error:x.err?{message:x.err}:null})}
-  const gi=L.flatMap(p=>p.buf.ids.filter(x=>/^ig-/.test(x)).map(x=>({id:x.slice(3),comment:(p.buf.f||{}).igComment||''})));if(gi.length){const y=await (await fetch(AUTH+'/meta/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({items:gi})})).json();(y.items||[]).forEach(x=>got['ig-'+x.id]={id:'ig-'+x.id,status:x.s,channelService:'instagram',externalLink:x.link,error:x.err?{message:x.err}:null})}
+  const gi=L.flatMap(p=>p.buf.ids).filter(x=>/^ig-/.test(x)).map(x=>x.slice(3));if(gi.length){const y=await (await fetch(AUTH+'/meta/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({ids:gi})})).json();(y.items||[]).forEach(x=>got['ig-'+x.id]={id:'ig-'+x.id,status:x.s,channelService:'instagram',externalLink:x.link,error:x.err?{message:x.err}:null})}
   const ti=L.flatMap(p=>p.buf.ids).filter(x=>/^tt-/.test(x));if(ti.length){const y=await (await fetch(AUTH+'/tt/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({ids:ti.map(x=>x.slice(3))})})).json();(y.items||[]).forEach(x=>got['tt-'+x.id]={id:'tt-'+x.id,status:x.s,channelService:'tiktok',externalLink:'',error:x.err?{message:x.err}:null})}
   for(const p of L){const st={...(p.buf.st||{})},f={};
    for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||(st[id]&&st[id].link)||'',err:(x.error&&x.error.message)||''};
