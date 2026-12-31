@@ -449,7 +449,7 @@ const errTxt=m=>/daily posting limit|not available on the Free plan/i.test(m||''
 function pubBox(p){
  if(p.buf){const st=p.buf.st||{},N={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'};
   const since=p.buf.at||p.buf.sent,mins=since?new Date(since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):null;
-  const again=n=>`<form data-pubre="${esc(p.id)}|${n}" style="display:grid;gap:8px;margin:0 0 12px">${n==='YouTube'?`<label class="mut">YouTube title (up to 100, no &lt; or &gt;)<input class="inp" name="ytTitle" dir="auto" maxlength="100" value="${esc((p.buf.f||{}).ytTitle||p.mytopic||p.topic||'')}"></label>`:''}<button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>${(p.buf.fail||{})[n]||p.buf.to.includes(n)?'Try '+n+' again':'Send to '+n+' too'}</button><p class="mut" data-pubmsg role="status" style="margin:0">${pubSt[p.id]&&pubSt[p.id].busy&&pubSt[p.id].n===n?esc(pubSt[p.id].msg||''):''}</p></form>`;
+  const again=n=>`<form data-pubre="${esc(p.id)}|${n}" style="display:grid;gap:8px;margin:0 0 12px">${n==='YouTube'?`<label class="mut">YouTube title (up to 100, no &lt; or &gt;)<input class="inp" name="ytTitle" dir="auto" maxlength="100" value="${esc((p.buf.f||{}).ytTitle||p.mytopic||p.topic||'')}"></label>`:''}<button class="btn" type="submit"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}>${(p.buf.fail||{})[n]||p.buf.to.includes(n)?'Try '+n+' again':'Send to '+n+' too'}</button><div class="pbar run"${pubSt[p.id]&&pubSt[p.id].busy&&pubSt[p.id].n===n?'':' hidden'}><i style="width:50%"></i></div><p class="mut" data-pubmsg role="status" style="margin:0">${pubSt[p.id]&&pubSt[p.id].busy&&pubSt[p.id].n===n?esc(pubSt[p.id].msg||''):''}</p></form>`;
   const miss=['Instagram','YouTube','TikTok'].filter(n=>!p.buf.to.includes(n)&&((p.buf.fail||{})[n]||!{Instagram:p.status==='done',YouTube:p.shorts,TikTok:p.tiktok}[n])).map(n=>{const m=(p.buf.fail||{})[n];return m?`<div class="pst"><div class="pst-h"><b>${n}</b><span>Not sent: ${esc(errTxt(m))}</span></div><div class="pbar bad"><i style="width:100%"></i></div></div>${again(n)}`:again(n)}).join('');
   const rows=(p.buf.ids||[]).map((id,i)=>{const x=st[id],n=x?N[x.svc]||x.svc:p.buf.to[i];
    const bar=(pct,cls,txt)=>`<div class="pst"><div class="pst-h"><b>${esc(n)}</b><span>${txt}</span></div><div class="pbar ${cls}"><i style="width:${pct}%"></i></div></div>`;
@@ -493,12 +493,12 @@ function postNow(){for(const p of (typeof data==='object'&&data&&data.posts)||[]
 function upPill(){const b=document.querySelector('#tabs button[data-tab="today"]');if(!b)return;
  const L=Object.keys(pubSt).filter(k=>pubSt[k].busy),pp=L.length?null:postNow();if(L.length)upLast=L[0];else if(pp)upLast=pp.id;let r=b.querySelector('.upring');
  if(!upLast){if(r)r.remove();b.classList.remove('up');b.removeAttribute('aria-label');$('upbar')?.remove();$('uptxt')?.remove();return}
- const st=pp?{busy:true,pct:pp.pct,msg:pp.msg}:pubSt[upLast]||{},busy=!!st.busy,pct=busy?Math.round(st.pct??0):100,ub=(byId(upLast)||{}).buf||{},bad=!busy&&(/^⚠/.test(st.msg||'')||!!Object.keys(ub.fail||{}).length||Object.values(ub.st||{}).some(x=>x.s==='error')),C=2*Math.PI*11,col=bad?'var(--bad,#ff6b6b)':'var(--acc)';
+ const st=pp?{busy:true,pct:pp.pct,msg:pp.msg}:pubSt[upLast]||{},busy=!!st.busy,pct=busy?Math.round(st.pct??(st.n?50:0)):100,ub=(byId(upLast)||{}).buf||{},bad=!busy&&(/^⚠/.test(st.msg||'')||!!Object.keys(ub.fail||{}).length||Object.values(ub.st||{}).some(x=>x.s==='error')),C=2*Math.PI*11,col=bad?'var(--bad,#ff6b6b)':'var(--acc)';
  if(!r){r=document.createElementNS('http://www.w3.org/2000/svg','svg');r.setAttribute('class','upring');r.setAttribute('viewBox','0 0 28 28');r.setAttribute('aria-hidden','true');b.prepend(r)}
  r.innerHTML=`<circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle cx="14" cy="14" r="11" stroke="${col}" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 14 14)"/>`+(busy?`<text x="14" y="17.5" text-anchor="middle">${pct}</text>`:`<path d="${bad?'M10 10l8 8M18 10l-8 8':'M9.5 14.5l3 3 6-6'}" stroke="${col}"/>`);
  b.classList.add('up');b.setAttribute('aria-label','Today. '+(st.msg||''));
  const nav=$('tabs');let bar=$('upbar'),tx=$('uptxt');if(!bar){bar=document.createElement('div');bar.id='upbar';bar.innerHTML='<i></i>';tx=document.createElement('button');tx.id='uptxt';tx.type='button';tx.onclick=()=>b.click();nav.append(bar,tx)}
- const f=pubFile[upLast],mb=f?f.size/1e6:0;bar.firstChild.style.width=pct+'%';bar.classList.toggle('bad',bad);tx.classList.toggle('bad',bad);
+ const f=pubFile[upLast],mb=f?f.size/1e6:0;bar.firstChild.style.width=pct+'%';bar.classList.toggle('run',busy&&!pp&&!!st.n);bar.classList.toggle('bad',bad);tx.classList.toggle('bad',bad);
  tx.textContent=busy?(!pp&&pct<100&&mb?`Uploading ${pct}% · ${(mb*pct/100).toFixed(0)} of ${mb.toFixed(0)} MB`:(st.msg||'Sending…')):(bad?(ub.ids&&ub.ids.length?'⚠ Not everything posted · open the post':'⚠ Not sent · open the post'):'✓ Sent · open the post')}
 // cancel works until the first platform is asked to post; after that posts may exist, so the button goes away
 const canStop=st=>!!(st&&st.busy&&st.ctl&&!st.ctl.sent&&!st.ctl.stop);
@@ -593,7 +593,7 @@ async function publish(form,saved){
 }
 // send one platform that is missing or failed; the video is still in storage (kept 7 days), so nothing is uploaded again
 async function pubRetry(form){const [id,n]=form.dataset.pubre.split('|'),p=byId(id),st=pubSt[id]=pubSt[id]&&pubSt[id].busy?pubSt[id]:{};if(st.busy||!p||!p.buf)return;
- const K={Instagram:'ig',YouTube:'yt',TikTok:'tt'}[n],say=t=>{st.msg=t;upPill();const m=document.querySelector('form[data-pubre="'+CSS.escape(form.dataset.pubre)+'"] [data-pubmsg]');if(m)m.textContent=t};
+ const K={Instagram:'ig',YouTube:'yt',TikTok:'tt'}[n],say=t=>{st.msg=t;upPill();const m=document.querySelector('form[data-pubre="'+CSS.escape(form.dataset.pubre)+'"] [data-pubmsg]');if(m){m.textContent=t;m.previousElementSibling.hidden=!st.busy}};
  const t=form.elements.ytTitle?form.elements.ytTitle.value.trim():'';if(K==='yt'&&(!t||/[<>]/.test(t)))return say('YouTube needs a title without < or >.');
  st.busy=true;st.n=n;form.querySelector('button').disabled=true;
  try{let vid=p.buf.vid;if(!vid){say('Finding the video…');for(const x of p.buf.ids){const j=await bufGql('query($i:PostId!){post(input:{id:$i}){assets{id}}}',{i:x}).catch(()=>({}));vid=((((j.data||{}).post||{}).assets||[])[0]||{}).id;if(vid)break}}
@@ -601,9 +601,9 @@ async function pubRetry(form){const [id,n]=form.dataset.pubre.split('|'),p=byId(
   const at=p.buf.at&&new Date(p.buf.at)>Date.now()+120000?p.buf.at:null;
   const fd={igType:'reel',igFeed:true,ytType:'short',ytPriv:'public',ytCat:'17',ytNotify:true,...pubPref(),igComment:(p.buf.f||{}).igComment||'',cap:p.cap??resCap(p),ytTitle:t,ig:K==='ig',yt:K==='yt',tt:K==='tt'};
   const {ok,bad,ids}=await sendJobs(pubJobs(fd,vid,at),vid,say),b={...byId(id).buf,vid},fail={...(b.fail||{})};st.busy=false;
-  if(ok.length){if(at&&at!==p.buf.at)b.atBy={...(b.atBy||{}),[n]:at};const i=b.to.indexOf(n);b.to=[...b.to];b.ids=[...b.ids];if(i<0){b.to.push(n);b.ids.push(ids[0])}else{b.to[i]=n;b.ids[i]=ids[0]}delete fail[n];delete b.synced}else fail[n]=bad[0][1];
+  if(ok.length){if(at&&at!==p.buf.at)b.atBy={...(b.atBy||{}),[n]:at};const i=b.to.indexOf(n);b.to=[...b.to];b.ids=[...b.ids];if(i<0){b.to.push(n);b.ids.push(ids[0])}else{b.st={...(b.st||{})};delete b.st[b.ids[i]];b.to[i]=n;b.ids[i]=ids[0]}delete fail[n];delete b.synced}else fail[n]=bad[0][1];
   if(Object.keys(fail).length)b.fail=fail;else delete b.fail;st.msg='';upPill();change(id,{buf:b});if(ok.length){setTimeout(bufSync,3000);setTimeout(bufSync,60000)}
- }catch(e){say('⚠ '+String(e.message||e));form.querySelector('button').disabled=false}
+ }catch(e){st.busy=false;say('⚠ '+String(e.message||e));form.querySelector('button').disabled=false}
  st.busy=false;upPill()}
 let syncing=false;
 async function bufSync(){
