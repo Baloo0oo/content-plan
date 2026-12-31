@@ -465,7 +465,7 @@ function pubBox(p){
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
-<div class="pick${f?' has':''}"><label><input type="file" accept="video/*" data-pubfile aria-label="${f?'Change the video':'Choose a video'}"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f?'M5 12.5l4.5 4.5L19 7.5':'M15 10l5-3v10l-5-3M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 9.5v5M6 12h5'}"/></svg></span><span class="pn"><b dir="auto">${f?esc(f.name):'Add the video'}</b><small>${f?(f.size/1048576).toFixed(1)+' MB':'mp4 or mov, up to 100 MB'}</small></span><span class="pa">${f?'Change':'Choose'}</span></label>${f?`<button type="button" class="px" data-pubrm="${esc(p.id)}" aria-label="Remove the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="pxc" data-pubcan="${esc(p.id)}">Cancel</button>`:''}</div>
+<div class="pick${f?' has':''}"><label><input type="file" accept="video/*" data-pubfile aria-label="${f?'Change the video':'Choose a video'}"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f?'M5 12.5l4.5 4.5L19 7.5':'M15 10l5-3v10l-5-3M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 9.5v5M6 12h5'}"/></svg></span><span class="pn"><b dir="auto">${f?esc(f.name):'Add the video'}</b><small>${f?(f.size/1e6).toFixed(1)+' MB':'mp4 or mov, up to 300 MB'}</small></span><span class="pa">${f?'Change':'Choose'}</span></label>${f?`<button type="button" class="px" data-pubrm="${esc(p.id)}" aria-label="Remove the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="pxc" data-pubcan="${esc(p.id)}">Cancel</button>`:''}</div>
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
 <div class="two"><label class="mut">When<select class="inp" name="mode" onchange="this.form.querySelector('[data-when]').hidden=this.value==='now'">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut" data-when${(d.mode??'at')==='now'?' hidden':''}>Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
@@ -498,7 +498,7 @@ function upPill(){const b=document.querySelector('#tabs button[data-tab="today"]
  r.innerHTML=`<circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle cx="14" cy="14" r="11" stroke="${col}" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 14 14)"/>`+(busy?`<text x="14" y="17.5" text-anchor="middle">${pct}</text>`:`<path d="${bad?'M10 10l8 8M18 10l-8 8':'M9.5 14.5l3 3 6-6'}" stroke="${col}"/>`);
  b.classList.add('up');b.setAttribute('aria-label','Today. '+(st.msg||''));
  const nav=$('tabs');let bar=$('upbar'),tx=$('uptxt');if(!bar){bar=document.createElement('div');bar.id='upbar';bar.innerHTML='<i></i>';tx=document.createElement('button');tx.id='uptxt';tx.type='button';tx.onclick=()=>b.click();nav.append(bar,tx)}
- const f=pubFile[upLast],mb=f?f.size/1048576:0;bar.firstChild.style.width=pct+'%';bar.classList.toggle('bad',bad);tx.classList.toggle('bad',bad);
+ const f=pubFile[upLast],mb=f?f.size/1e6:0;bar.firstChild.style.width=pct+'%';bar.classList.toggle('bad',bad);tx.classList.toggle('bad',bad);
  tx.textContent=busy?(!pp&&pct<100&&mb?`Uploading ${pct}% · ${(mb*pct/100).toFixed(0)} of ${mb.toFixed(0)} MB`:(st.msg||'Sending…')):(bad?(ub.ids&&ub.ids.length?'⚠ Not everything posted · open the post':'⚠ Not sent · open the post'):'✓ Sent · open the post')}
 // cancel works until the first platform is asked to post; after that posts may exist, so the button goes away
 const canStop=st=>!!(st&&st.busy&&st.ctl&&!st.ctl.sent&&!st.ctl.stop);
@@ -557,7 +557,7 @@ async function sendJobs(jobs,vid,say){const ok=[],bad=[],ids=[];
  return {ok,bad,ids}}
 // what stops a send, in words for him; '' when it can go
 function pubBad(fd,f){const on=k=>!!fd[k],x=new Date(fd.when);
- return !f?'Choose the video first.':f.size>100*1048576?'That video is over 100 MB. Export it smaller and try again.':!on('ig')&&!on('yt')&&!on('tt')?'Tick at least one platform.'
+ return !f?'Choose the video first.':f.size>300e6?'That video is '+Math.ceil(f.size/1e6)+' MB. Instagram takes up to 300 MB. Export it smaller and try again.':on('ig')&&fd.igType==='story'&&f.size>100e6?'Instagram takes stories up to 100 MB, and this one is '+Math.ceil(f.size/1e6)+' MB. Export it smaller, or choose Reel.':!on('ig')&&!on('yt')&&!on('tt')?'Tick at least one platform.'
   :on('yt')&&(!fd.ytTitle.trim()||/[<>]/.test(fd.ytTitle))?'YouTube needs a title without < or >.':on('yt')&&/[<>]/.test(fd.cap)?'YouTube does not allow < or > in the caption.'
   :fd.mode==='at'&&(isNaN(x)||x<Date.now()+120000)?'Pick a time at least 2 minutes from now, or choose Post now.':''}
 // Publish button: a video that is not on the plan. Saved as an optional post on the day it goes out, then sent like any other.
@@ -579,7 +579,7 @@ async function publish(form,saved){
  if(p.slot!=='OWN')ls.set('pubpref',JSON.stringify({ig:on('ig'),yt:on('yt'),tt:on('tt'),igType:fd.igType,igFeed:on('igFeed'),ytType:fd.ytType,ytPriv:fd.ytPriv,ytCat:fd.ytCat,ytNotify:on('ytNotify'),ttPromo:on('ttPromo'),mode:fd.mode,time:(fd.when||'').slice(11,16)}));
  const ctl=st.ctl={};st.busy=true;pubUI(id);ls.set('pubjob',JSON.stringify({id,fd}));const H={'Authorization':'Bearer '+key};
  try{
-  const mb=(f.size/1048576).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
+  const mb=(f.size/1e6).toFixed(1);st.pct=0;say('Uploading 0% of '+mb+' MB… keep this page open.');
   const ext=(f.name.match(/\.(mp4|mov|m4v|webm)$/i)||['.mp4'])[0].toLowerCase();
   let vid;try{vid=await upVideo(f,'ba10-'+id+ext,H,q=>{const pct=Math.min(100,Math.round(q*100));st.pct=pct;say(pct<100?'Uploading '+pct+'% of '+mb+' MB… keep this page open.':'Uploaded. Preparing the video…')},()=>say('Connection dropped at '+st.pct+'%. Carrying on by itself… keep this page open.'),ctl)}
   catch(e){if(e.message==='signin'){ls.del('pubjob');st.busy=false;st.pct=null;st.msg='';upPill();key=null;ls.del('ba10s');show(false);return}throw e}
