@@ -93,7 +93,8 @@ pre{white-space:pre-wrap;font:16px/1.8 Cairo,Inter,sans-serif;background:var(--c
 #day>h2.sec{font:800 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 -4px}#day>h2.sec:first-child{margin-top:0}
 .d:disabled{cursor:default}button[data-mvto]:not(:disabled) .st{color:var(--acc)}button[data-mvto]:not(:disabled):hover{background:var(--card2)}
 .st{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}
-.st.ok{background:var(--good);color:#06210f}.st.miss{background:#ff6b5e1f;color:var(--warn)}
+.st.ok{background:var(--good);color:#06210f}.st.miss{background:#ff6b5e1f;color:var(--warn)}.st.sch{background:var(--acc);color:var(--accink)}.st.todo{background:none;box-shadow:inset 0 0 0 1px #55555c}.st.vid{background:#c6ff3d1f;color:var(--acc)}
+.stw{display:grid;justify-items:end;gap:4px}.stw small{white-space:nowrap}
 .wkbar{display:flex;align-items:center;gap:8px;margin:12px 0 0}
 .wkbar b{flex:1;text-align:center}
 .wkbar b{font:800 18px var(--disp)}
@@ -621,17 +622,17 @@ function details(p){
  return h}
 // a post can carry several ideas (p.ideas, p.pick): the viral check adds new ones instead of overwriting; he flips between them and approves one
 const ideasN=p=>(p.ideas||[]).length;
-function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.mine)return '';const k=p.pick||0,it=p.ideas[k]||{},src=it.from==='viral'||it.from==='audience'?'new idea from the '+(it.from==='viral'?'viral check':'audience research')+(it.date?' ('+fmt(new Date(it.date+'T12:00:00'))+')':''):'the original plan';
+function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.buf||p.mine)return '';const k=p.pick||0,it=p.ideas[k]||{},src=it.from==='viral'||it.from==='audience'?'new idea from the '+(it.from==='viral'?'viral check':'audience research')+(it.date?' ('+fmt(new Date(it.date+'T12:00:00'))+')':''):'the original plan';
  if(p.ideaOk)return `<div class="alts ok"><span>✓ Idea ${k+1} of ${n} approved</span><button type="button" class="lk" data-altok="${esc(p.id)}">Change</button></div>`;
  return `<div class="alts"><button type="button" class="nav" data-alt="${esc(p.id)}|-1" aria-label="Previous idea">‹</button><span>Idea ${k+1} of ${n} · ${esc(src)}</span><button type="button" class="nav" data-alt="${esc(p.id)}|1" aria-label="Next idea">›</button><button type="button" class="btn" data-altok="${esc(p.id)}">Use this idea</button></div>`}
 function postCard(p,today){
  if(p.slot==='OWN')return ownMini(p);
- const done=p.status==='done',skip=p.status==='missed';const [where]=howOf(p);
- const lbl=done?(p.tiktok&&p.shorts?'Posted ✓':'Posted on '+['Instagram',p.tiktok&&'TikTok',p.shorts&&'YouTube'].filter(Boolean).join(' and ')):skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':(p.buf?' · scheduled ✓':'')}`;
+ const done=p.status==='done',skip=p.status==='missed',x=done||skip?null:sched(p);const [where]=howOf(p);
+ const lbl=done?(p.tiktok&&p.shorts?'Posted ✓':'Posted on '+['Instagram',p.tiktok&&'TikTok',p.shorts&&'YouTube'].filter(Boolean).join(' and ')):skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':''}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
- return `<div class="card post ${done?'done':''}"><div class="lbl"><span class="tag post">POST</span>${esc(lbl)}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
-<div class="meta"><span>${esc(kindOf(p))}</span><span>${made}</span></div>${altBar(p)}${isBio(p)&&!done?mineBox(p):''}${done||p.mine?'':guideBlock(p)}${!done&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
-${postBtn(p)}${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':pubDet(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',details(p))}</div>`}
+ return `<div class="card post ${done?'done':''}"><div class="lbl">${x?schedTag(p,x,today?'today':esc(DL[p.day])):`<span class="tag post">POST</span>${esc(lbl)}`}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
+<div class="meta"><span>${esc(kindOf(p))}</span>${x?'':`<span>${made}</span>`}</div>${altBar(p)}${isBio(p)&&!done?mineBox(p):''}${done||x||p.mine?'':guideBlock(p)}${!done&&!x&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
+${postBtn(p)}${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':pubDet(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',(x&&!p.mine?guideBlock(p):'')+details(p))}</div>`}
 function mineBox(p){return p.mine?`<div style="margin:8px 0 0"><p class="k">Headline of your video (just so you know what you posted)</p><input class="inp" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="e.g. Hip thrust vs glute bridge" value="${esc(p.mytopic||'')}"><button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine">Use the suggestion instead</button></div>`:`<button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine" style="margin-top:6px">Use my own idea instead</button>`}
 function tick(id,f,on,label){return `<label class="mut" style="display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer"><button type="button" class="box" role="checkbox" data-tick="${esc(id)}|${f}" aria-checked="${!!on}" aria-label="${esc(label)}">✓</button>${esc(label)}</label>`}
 const postOpen=new Set();
@@ -726,32 +727,44 @@ function ckCard(){const L=data.checkins||[],er=data.ckErr&&Date.now()-new Date(d
 function missedCard(p){return `<div class="card warn"><div class="lbl">Not posted · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span></div>
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="btn pb" style="margin-top:8px" type="button" data-post="${esc(p.id)}">○ Mark as posted</button></div>`}
-const pubDet=p=>det('pub:'+p.id,p.buf?'Sent ✓':'Publish to all platforms',pubBox(p));
-function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`,bad=p.buf&&Object.values(p.buf.st||{}).some(x=>x.s==='error'),ready=bad?'<span class="tag film">CHECK</span>One platform failed: see below':'<span class="tag post">READY</span>Sent ✓ · nothing left to do';
- if(isBio(p))return `<div class="card film"><div class="lbl">${p.buf?ready:`<span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div>${altBar(p)}<div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${pubDet(p)}${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
- return `<div class="card film"><div class="lbl">${p.buf?ready:`<span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${guideBlock(p)}${pubDet(p)}${det('f:'+p.id,'How to film, script and details',kv('How',esc(how))+details(p))}</div>`}
+// where a sent video stands: when = scheduled, now = going out, sent = every platform finished, bad = a platform refused it
+function sched(p){const b=p.buf;if(!b)return null;const st=b.st||{},ids=b.ids||[],up={Instagram:p.status==='done',TikTok:p.tiktok,YouTube:p.shorts};
+ const bad=[...new Set([...Object.keys(b.fail||{}),...ids.map((id,i)=>st[id]&&st[id].s==='error'?b.to[i]:'')])].filter(n=>n&&!up[n]),d=b.at?new Date(b.at):null,on=d&&d>Date.now();
+ const t=d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00',''):'',at=d?(isoD(d)===isoD(dayDate(p.week,p.day))?'':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · ')+t:'';
+ return {k:bad.length?'bad':on?'when':ids.length&&ids.every(id=>st[id]&&/^(sent|inbox)$/.test(st[id].s))?'sent':'now',bad:bad.join(' and '),at}}
+const schedTag=(p,x,day)=>x.k==='bad'?`<span class="tag film">CHECK</span>${esc(x.bad)} not sent: open it below`:x.k==='when'?`<span class="tag post">SCHEDULED</span>Posts by itself · ${/·/.test(x.at)?'':day+' '}${esc(x.at)}`:x.k==='now'?'<span class="tag post">POSTING</span>Going out now':'<span class="tag post">SENT</span>Nothing left to do';
+const pubDet=p=>{const x=sched(p);return det('pub:'+p.id,!x?'Publish to all platforms':x.k==='bad'?'See what failed and try again':x.k==='when'?'Scheduled ✓ See each platform':'Sent ✓',pubBox(p))};
+function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`,x=sched(p),ready=x&&schedTag(p,x,esc(DL[p.day]));
+ if(isBio(p))return `<div class="card film"><div class="lbl">${x?ready:`<span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div>${altBar(p)}<div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${pubDet(p)}${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
+ return `<div class="card film"><div class="lbl">${x?ready:`<span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${x?'':guideBlock(p)}${pubDet(p)}${det('f:'+p.id,'How to film, script and details',(x?guideBlock(p):'')+kv('How',esc(how))+details(p))}</div>`}
 function gymCard(w){const nw=wkOf(dayDate(w,7)),L=data.posts.filter(p=>isBio(p)&&((p.week===w&&p.day>3)||(p.week===nw&&p.day<3))).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day));if(!L.length)return '';
  return `<div class="card film"><div class="lbl"><span class="tag film">FILM</span>At the gym today · film the biomech clips</div>${L.map(p=>`<div class="fi"><span class="ft" dir="auto">${esc(titleOf(p))}</span><br><span class="mut">${esc(kindOf(p))} · posts ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</span></div>`).join('')}<p class="mut" style="margin:6px 0 0">${esc(howOf(L[0])[2])}</p></div>`}
 // the day in posting order
 const tmin=t=>{const m=String(t||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i);return m?(+m[1]%12+(/pm/i.test(m[3])?12:0))*60+(+m[2]||0):null};
 const dayOrder=(ps,td)=>ps.map(p=>({t:tmin(p.time)??1e4,h:postCard(p,td)})).sort((a,b)=>a.t-b.t).map(x=>x.h).join('');
-function chip(p){if(p.slot==='OWN')return `<span class="st${p.buf?' ok':''}">${p.buf?'Sent':'Not sent'}</span>`;if(p.status==='done')return '<span class="st ok">Posted</span>';if(p.status==='missed')return '<span class="st">Skipped</span>';if(preStart(p))return '';if(isPast(p.week,p.day))return '<span class="st miss">Missed</span>';return `<span class="st">${esc(p.time)}</span>`}
+function chip(p){const x=sched(p),w=(c,t,n)=>`<span class="stw"><span class="st ${c}">${t}</span>${n?`<small>${esc(n)}</small>`:''}</span>`;
+ if(p.status==='done')return w('ok','Posted');if(p.status==='missed')return w('','Skipped');
+ if(x)return x.k==='bad'?w('miss','Check',x.bad):x.k==='when'?w('sch','Scheduled ✓',x.at):x.k==='now'?w('sch','Posting now'):w('ok','Sent');
+ if(p.slot==='OWN')return w('','Not sent');if(preStart(p))return '';if(isPast(p.week,p.day))return w('miss','Missed');
+ return pubFile[p.id]?w('vid','Video added',p.time):w('todo','To prepare',p.time)}
+function weekSum(w){const n={when:0,bad:0,todo:0};D.forEach((_,d)=>postsOf(w,d).forEach(p=>{if(p.status)return;const x=sched(p);if(x)x.k in n&&n[x.k]++;else if(p.slot!=='OWN'&&!p.optional&&!preStart(p)&&!isPast(w,d))n.todo++}));
+ const t=[n.when&&n.when+' scheduled ✓',n.todo&&n.todo+' to prepare',n.bad&&n.bad+' to check'].filter(Boolean);return t.length?`<p class="mut" style="margin:12px 0 0;text-align:center">${t.join(' · ')}</p>`:''}
 function weekList(w){
- return `<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
+ return weekSum(w)+`<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
-  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional&&p.slot!=='OWN'?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small>${ideasN(p)>1&&!p.ideaOk&&p.status!=='done'?`<small class="alt">${ideasN(p)} ideas: pick one</small>`:''}</span>${chip(p)}</button>`).join('')}).join('')}</div>`}
+  return ps.map((p,i)=>`<button type="button" class="d ${isToday(w,d)?'today':''} ${p.optional?'opt':''}" data-go="${d}" data-w="${esc(w)}">${i?'<span></span>':day}<span class="t" dir="auto">${esc(kindOf(p))}${p.optional&&p.slot!=='OWN'?' (optional)':''}<small dir="auto">${esc(titleOf(p))}</small>${ideasN(p)>1&&!p.ideaOk&&!p.buf&&p.status!=='done'?`<small class="alt">${ideasN(p)} ideas: pick one</small>`:''}</span>${chip(p)}</button>`).join('')}).join('')}</div>`}
 function missedList(){const now=midnight(),from=new Date(now);from.setDate(from.getDate()-7);if(from<START)from.setTime(START);
- return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
+ return data.posts.filter(p=>p.slot!=='FILM'&&p.slot!=='STORY'&&p.slot!=='TASK'&&!p.optional&&!p.status&&(sched(p)||{k:'bad'}).k==='bad'&&dayDate(p.week,p.day)<now&&dayDate(p.week,p.day)>=from).sort((a,b)=>dayDate(a.week,a.day)-dayDate(b.week,b.day))}
 function render(){upPill();
  if(!cur)pickToday();
  if(tab==='research'&&res)drawResearch();
  drawPub();
  const td=isToday(cur,sel);const ps=postsOf(cur,sel);const [nw,nd]=nextDay(cur,sel);const tm=postsOf(nw,nd).filter(p=>!p.status&&p.slot!=='OWN');
- const toPost=ps.filter(p=>!p.status&&!p.optional).length,toFilm=tm.filter(p=>!isBio(p)&&!p.optional&&!p.buf).length;
+ const toPost=ps.filter(p=>!p.status&&!p.optional&&(sched(p)||{k:'bad'}).k==='bad').length,toFilm=tm.filter(p=>!isBio(p)&&!p.optional&&!p.buf).length;
  $('back').hidden=tab!=='publish'&&(tab!=='today'||td);
  $('hdate').textContent=`${DL[sel]} ${fmt(dayDate(cur,sel))}${td?'':' · not today'}`;
  const parts=[],toCk=td?(data.checkins||[]).filter(x=>x.sub&&!x.rev).length:0;if(toCk)parts.push(`${toCk} check-in${toCk>1?'s':''}`);if(toPost)parts.push(`Post ${toPost}`);if(toFilm)parts.push(`film ${toFilm} tonight`);
- $('htitle').textContent=tab==='publish'?'Publish a video':tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?'All posted ✓':'Nothing to post';
+ $('htitle').textContent=tab==='publish'?'Publish a video':tab==='reddit'?'Reddit topics':tab==='research'?'Research':tab==='stats'?'Stats':tab==='week'?'Week':parts.length?parts.join(' · ').replace(/^f/,'F'):ps.length?(ps.some(p=>!p.status&&(sched(p)||{}).k==='when')?'All scheduled ✓':'All posted ✓'):'Nothing to post';
  let h='';
  const sec=t=>`<h2 class="sec">${t}</h2>`;
  if(td)h+=ckCard();
