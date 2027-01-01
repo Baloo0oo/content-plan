@@ -441,18 +441,18 @@ function pubBox(p){
   const rows=(p.buf.ids||[]).map((id,i)=>{const x=st[id],n=x?N[x.svc]||x.svc:p.buf.to[i];
    const bar=(pct,cls,txt)=>`<div class="pst"><div class="pst-h"><b>${esc(n)}</b><span>${txt}</span></div><div class="pbar ${cls}"><i style="width:${pct}%"></i></div></div>`;
    if(x&&x.s==='sent')return bar(100,'ok',`Posted ✓${safeUrl(x.link)?` · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''}`);
-   if(x&&x.s==='inbox')return bar(100,'ok','In your TikTok inbox ✓ · open TikTok, add the caption and post');
+   if(x&&x.s==='inbox')return p.tiktok?bar(100,'ok','Posted ✓'):bar(66,'','Waiting for you to post it')+`<p class="mut" style="margin:0 0 8px">In the TikTok app: <b>Inbox</b> › <b>System notifications</b> › tap the video, add the caption and post. It is not in Drafts.</p><button type="button" class="btn btn2" style="margin:0 0 12px" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">I posted it on TikTok</button>`;
    if(x&&x.s==='error')return bar(100,'bad','Failed: '+esc(errTxt(x.err)))+again(n);
    const due=(p.buf.atBy||{})[n]||p.buf.at;if(due&&new Date(due)>Date.now())return bar(15,'','Scheduled for '+new Date(due).toLocaleTimeString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}));
    if(!x||x.s!=='sending')return bar(30,'run',/^yt-/.test(id)?'Sent to YouTube…':/^ig-/.test(id)?'Instagram is preparing the video… it posts by itself':/^tt-/.test(id)?'Sending to your TikTok drafts…':'Sent, waiting to post…');
    return bar(66,'run','Publishing…'+(mins?' since '+mins:'')+` <button type="button" class="btn btn2 sm" data-bufok="${esc(p.id)}|${esc(id)}|${esc(x.svc)}">Mark as posted</button>`)}).join('');
-  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${rows}${miss}`}
+  return `<p class="mut" style="margin:0 0 6px">${p.buf.at?'Scheduled for '+esc(new Date(p.buf.at).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Sent to post now'}. This updates by itself. TikTok can take several minutes.</p>${p.buf.file?`<p class="mut" style="margin:0 0 10px;overflow-wrap:anywhere">The same video for every platform: <b dir="auto">${esc(p.buf.file)}</b> · ${(p.buf.size/1e6).toFixed(1)} MB</p>`:''}${rows}${miss}`}
  // a later day always starts on its planned time, so a remembered "Post now" can't publish it early
  const d={...pubPref(),...(isoD(dayDate(p.week,p.day))>isoD(new Date())?{mode:'at'}:{}),...(p.slot==='OWN'?{ig:true,yt:true,tt:true,mode:'now'}:{}),...(pubD[p.id]||{})},v=(k,x)=>esc(d[k]??x??''),c=(k,x=true)=>(d[k]??x)?' checked':'',o=(k,list,x)=>list.map(([a,l])=>`<option value="${a}"${(d[k]??x)===a?' selected':''}>${l}</option>`).join('');
  const pt=(String(p.time||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i)||null),planned=pt?String((+pt[1]%12)+(/pm/i.test(pt[3])?12:0)).padStart(2,'0')+':'+(pt[2]||'00'):null;
  const when=d.when||isoD(dayDate(p.week,p.day))+'T'+(planned||d.time||'14:00'),f=pubFile[p.id];
  return `<form data-pub="${esc(p.id)}" style="display:grid;gap:12px">
-<div class="pick${f?' has':''}"><label><input type="file" accept="video/*" data-pubfile aria-label="${f?'Change the video':'Choose a video'}"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f?'M5 12.5l4.5 4.5L19 7.5':'M15 10l5-3v10l-5-3M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 9.5v5M6 12h5'}"/></svg></span><span class="pn"><b dir="auto">${f?esc(f.name):'Add the video'}</b><small>${f?(f.size/1e6).toFixed(1)+' MB':'mp4 or mov, up to 300 MB'}</small></span><span class="pa">${f?'Change':'Choose'}</span></label>${f?`<button type="button" class="px" data-pubrm="${esc(p.id)}" aria-label="Remove the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="pxc" data-pubcan="${esc(p.id)}">Cancel</button>`:''}</div>
+<div class="pick${f?' has':''}"><label><input type="file" accept="video/*" data-pubfile aria-label="${f?'Change the video':'Choose a video'}"${pubSt[p.id]&&pubSt[p.id].busy?' disabled':''}><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f?'M5 12.5l4.5 4.5L19 7.5':'M15 10l5-3v10l-5-3M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 9.5v5M6 12h5'}"/></svg></span><span class="pn"><b dir="auto">${f?esc(f.name):'Add the video'}</b><small>${f?(f.size/1e6).toFixed(1)+' MB'+(f.lastModified?' · file from '+new Date(f.lastModified).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):''):'mp4 or mov, up to 300 MB'}</small></span><span class="pa">${f?'Change':'Choose'}</span></label>${f?`<button type="button" class="px" data-pubrm="${esc(p.id)}" aria-label="Remove the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="pxc" data-pubcan="${esc(p.id)}">Cancel</button>`:''}</div>
 <label class="mut">Caption (Instagram, TikTok, YouTube description)<textarea class="inp" name="cap" dir="auto" rows="5" maxlength="2200" style="padding:10px;min-height:120px">${v('cap',p.cap??resCap(p))}</textarea></label>
 <div class="two"><label class="mut">When<select class="inp" name="mode" onchange="this.form.querySelector('[data-when]').hidden=this.value==='now'">${o('mode',[['now','Post now'],['at','At a time']],'at')}</select></label><label class="mut" data-when${(d.mode??'at')==='now'?' hidden':''}>Day and time${dtField('name="when"',when,'datetime')}</label></div>
 <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px"><legend><label><input type="checkbox" name="ig"${c('ig')}> Instagram</label></legend>
@@ -573,7 +573,7 @@ async function publish(form,saved){
   if(ctl.stop)throw new Error('cancel');ctl.sent=true;st.pct=100;
   const {ok,bad,ids}=await sendJobs(pubJobs(fd,vid,at),vid,say);
   if(ok.length){delete pubFile[id];delete pubD[id];pubSave();vput(id);ls.del('upres');
-   change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString(),vid,...(bad.length?{fail:Object.fromEntries(bad)}:{}),f:{ytTitle:fd.ytTitle||'',igComment:fd.igComment||''}},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
+   change(id,{buf:{to:ok,ids,at,sent:new Date().toISOString(),vid,file:f.name.slice(0,120),size:f.size,...(bad.length?{fail:Object.fromEntries(bad)}:{}),f:{ytTitle:fd.ytTitle||'',igComment:fd.igComment||''}},cap:fd.cap});if(!at){setTimeout(bufSync,20000);setTimeout(bufSync,90000)}}
   st.pct=null;say(bad.length?'⚠ '+(ok.length?'Sent to '+ok.join(', ')+'. Not sent: ':'Not sent: ')+bad.map(x=>x.join(': ')).join(' · '):'✓ Sent to '+ok.join(', ')+(at?'. Scheduled.':'. Posting now.'));
   }catch(e){st.pct=null;if(e.message==='cancel'){st.busy=false;upLast=null;say('Upload cancelled. Nothing was posted. The video is still here: send it again any time, or remove it.');return}say('⚠ '+String(e.message||e))}
  ls.del('pubjob');st.busy=false;pubUI(id);
@@ -594,7 +594,7 @@ async function pubRetry(form){const [id,n]=form.dataset.pubre.split('|'),p=byId(
  st.busy=false;upPill()}
 let syncing=false;
 async function bufSync(){
- if(syncing||!key)return;const L=data.posts.filter(p=>p.buf&&p.buf.ids&&p.buf.ids.length&&!p.buf.synced);if(!L.length)return;syncing=true;
+ if(syncing||!key)return;const L=data.posts.filter(p=>p.buf&&p.buf.ids&&p.buf.ids.length&&(!p.buf.synced||ttWait(p)));if(!L.length)return;syncing=true;
  try{const ids=L.flatMap(p=>p.buf.ids).filter(x=>/^[a-f0-9]+$/i.test(x));
   const r=await fetch(AUTH+'/buffer/gql',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:'query{'+ids.map((id,i)=>`p${i}:post(input:{id:"${id}"}){id status channelService externalLink error{message}}`).join(' ')+'}'})});
   const j=ids.length?await r.json():{},got={};Object.values(j.data||{}).forEach(x=>{if(x)got[x.id]=x});
@@ -602,7 +602,7 @@ async function bufSync(){
   const gi=L.flatMap(p=>p.buf.ids).filter(x=>/^ig-/.test(x)).map(x=>x.slice(3));if(gi.length){const y=await (await fetch(AUTH+'/meta/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({ids:gi})})).json();(y.items||[]).forEach(x=>got['ig-'+x.id]={id:'ig-'+x.id,status:x.s,channelService:'instagram',externalLink:x.link,error:x.err?{message:x.err}:null})}
   const ti=L.flatMap(p=>p.buf.ids).filter(x=>/^tt-/.test(x));if(ti.length){const y=await (await fetch(AUTH+'/tt/status',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({ids:ti.map(x=>x.slice(3))})})).json();(y.items||[]).forEach(x=>got['tt-'+x.id]={id:'tt-'+x.id,status:x.s,channelService:'tiktok',externalLink:'',error:x.err?{message:x.err}:null})}
   for(const p of L){const st={...(p.buf.st||{})},f={};
-   for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||(st[id]&&st[id].link)||'',err:(x.error&&x.error.message)||''};
+   for(const id of p.buf.ids){const x=got[id];if(!x||(st[id]&&st[id].manual))continue;if(x.status==='error'&&x.channelService==='youtube'&&(st[id]||{}).s==='sent')f.shorts=false;st[id]={s:x.status,svc:x.channelService,link:x.externalLink||(st[id]&&st[id].link)||'',err:(x.error&&x.error.message)||''};
     if(x.status==='sent'){if(x.channelService==='instagram')f.status='done';if(x.channelService==='tiktok')f.tiktok=true;if(x.channelService==='youtube')f.shorts=true}}
    const fin=p.buf.ids.every(id=>st[id]&&/^(sent|error|inbox)$/.test(st[id].s));const nb={...p.buf,st,...(fin?{synced:true}:{})};
    if(JSON.stringify(nb)!==JSON.stringify(p.buf)||Object.keys(f).some(k=>p[k]!==f[k]))change(p.id,{...f,buf:nb})}
@@ -627,10 +627,10 @@ function altBar(p){const n=ideasN(p);if(n<2||p.status==='done'||p.buf||p.mine)re
  return `<div class="alts"><button type="button" class="nav" data-alt="${esc(p.id)}|-1" aria-label="Previous idea">‹</button><span>Idea ${k+1} of ${n} · ${esc(src)}</span><button type="button" class="nav" data-alt="${esc(p.id)}|1" aria-label="Next idea">›</button><button type="button" class="btn" data-altok="${esc(p.id)}">Use this idea</button></div>`}
 function postCard(p,today){
  if(p.slot==='OWN')return ownMini(p);
- const done=p.status==='done',skip=p.status==='missed',x=done||skip?null:sched(p);const [where]=howOf(p);
+ const done=p.status==='done',skip=p.status==='missed',x=done||skip?null:sched(p),dx=done?sched(p):null;const [where]=howOf(p);
  const lbl=done?(p.tiktok&&p.shorts?'Posted ✓':'Posted on '+['Instagram',p.tiktok&&'TikTok',p.shorts&&'YouTube'].filter(Boolean).join(' and ')):skip?'Skipped':`Post${today?' today':''} · ${p.time}${p.optional?' · optional':''}`;
  const made=isBio(p)?`Clips: <b>Tuesday's gym</b> · edit <b>this morning</b>`:`Film: <b>the night before, ${esc(where)}</b>`;
- return `<div class="card post ${done?'done':''}"><div class="lbl">${x?schedTag(p,x,today?'today':esc(DL[p.day])):`<span class="tag post">POST</span>${esc(lbl)}`}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
+ return `<div class="card post ${done?'done':''}"><div class="lbl">${x||(dx&&/^(bad|tt)$/.test(dx.k))?schedTag(p,x||dx,today?'today':esc(DL[p.day])):`<span class="tag post">POST</span>${esc(lbl)}`}</div><div class="big" dir="auto" id="c-${esc(p.id)}">${esc(titleOf(p))}</div>
 <div class="meta"><span>${esc(kindOf(p))}</span>${x?'':`<span>${made}</span>`}</div>${altBar(p)}${isBio(p)&&!done?mineBox(p):''}${done||x||p.mine?'':guideBlock(p)}${!done&&!x&&!p.mine&&p.viral?`<p class="mut" style="margin:8px 0 0"><b style="color:var(--acc)">What's working now:</b> ${esc(p.viral)}</p>`:''}
 ${postBtn(p)}${postOpen.has(p.id)?xpost(p):''}${done&&!p.buf?'':pubDet(p)}${det('p:'+p.id,done?'Results and details':'Details, script, call to action',(x&&!p.mine?guideBlock(p):'')+details(p))}</div>`}
 function mineBox(p){return p.mine?`<div style="margin:8px 0 0"><p class="k">Headline of your video (just so you know what you posted)</p><input class="inp" data-id="${esc(p.id)}" data-f="mytopic" dir="auto" placeholder="e.g. Hip thrust vs glute bridge" value="${esc(p.mytopic||'')}"><button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine">Use the suggestion instead</button></div>`:`<button class="linkbtn" type="button" data-tick="${esc(p.id)}|mine" style="margin-top:6px">Use my own idea instead</button>`}
@@ -727,13 +727,15 @@ function ckCard(){const L=data.checkins||[],er=data.ckErr&&Date.now()-new Date(d
 function missedCard(p){return `<div class="card warn"><div class="lbl">Not posted · ${esc(DL[p.day])} ${esc(fmt(dayDate(p.week,p.day)))}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span></div>
 <div class="row2"><button class="btn btn2" type="button" data-skip="${esc(p.id)}">Skip it</button><button class="btn btn2" type="button" data-tomorrow="${esc(p.id)}">Move to tomorrow</button></div>
 <button class="btn pb" style="margin-top:8px" type="button" data-post="${esc(p.id)}">○ Mark as posted</button></div>`}
-// where a sent video stands: when = scheduled, now = going out, sent = every platform finished, bad = a platform refused it
+// where a sent video stands: when = scheduled, now = going out, sent = every platform finished, bad = a platform refused it,
+// tt = waiting in his TikTok inbox until he posts it there (TikTok gives no other way)
+const ttWait=p=>!p.tiktok&&Object.values((p.buf||{}).st||{}).some(x=>x.s==='inbox')&&Date.now()-new Date(p.buf.at||p.buf.sent)<7*864e5;
 function sched(p){const b=p.buf;if(!b)return null;const st=b.st||{},ids=b.ids||[],up={Instagram:p.status==='done',TikTok:p.tiktok,YouTube:p.shorts};
  const bad=[...new Set([...Object.keys(b.fail||{}),...ids.map((id,i)=>st[id]&&st[id].s==='error'?b.to[i]:'')])].filter(n=>n&&!up[n]),d=b.at?new Date(b.at):null,on=d&&d>Date.now();
  const t=d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00',''):'',at=d?(isoD(d)===isoD(dayDate(p.week,p.day))?'':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · ')+t:'';
- return {k:bad.length?'bad':on?'when':ids.length&&ids.every(id=>st[id]&&/^(sent|inbox)$/.test(st[id].s))?'sent':'now',bad:bad.join(' and '),at}}
-const schedTag=(p,x,day)=>x.k==='bad'?`<span class="tag film">CHECK</span>${esc(x.bad)} not sent: open it below`:x.k==='when'?`<span class="tag post">SCHEDULED</span>Posts by itself · ${/·/.test(x.at)?'':day+' '}${esc(x.at)}`:x.k==='now'?'<span class="tag post">POSTING</span>Going out now':'<span class="tag post">SENT</span>Nothing left to do';
-const pubDet=p=>{const x=sched(p);return det('pub:'+p.id,!x?'Publish to all platforms':x.k==='bad'?'See what failed and try again':x.k==='when'?'Scheduled ✓ See each platform':'Sent ✓',pubBox(p))};
+ return {k:bad.length?'bad':on?'when':ttWait(p)?'tt':ids.length&&ids.every(id=>st[id]&&/^(sent|inbox)$/.test(st[id].s))?'sent':'now',bad:bad.join(' and '),at}}
+const schedTag=(p,x,day)=>x.k==='bad'?`<span class="tag film">CHECK</span>${esc(x.bad)} not sent: open it below`:x.k==='tt'?'<span class="tag film">TIKTOK</span>Waiting in your TikTok inbox: post it there':x.k==='when'?`<span class="tag post">SCHEDULED</span>Posts by itself · ${/·/.test(x.at)?'':day+' '}${esc(x.at)}`:x.k==='now'?'<span class="tag post">POSTING</span>Going out now':'<span class="tag post">SENT</span>Nothing left to do';
+const pubDet=p=>{const x=sched(p);return det('pub:'+p.id,!x?'Publish to all platforms':x.k==='bad'?'See what failed and try again':x.k==='tt'?'TikTok: where to find the video':x.k==='when'?'Scheduled ✓ See each platform':'Sent ✓',pubBox(p))};
 function filmCard(p){const [where,takes,how]=howOf(p);const dl=`${DL[p.day]} ${fmt(dayDate(p.week,p.day))}`,x=sched(p),ready=x&&schedTag(p,x,esc(DL[p.day]));
  if(isBio(p))return `<div class="card film"><div class="lbl">${x?ready:`<span class="tag film">PREPARE</span>Prepare the video · ${esc(DL[p.day])} morning · edit, caption, cover (3–4 h)`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div>${altBar(p)}<div class="meta"><span>${esc(kindOf(p))}</span><span>Clips from <b>Tuesday's gym</b></span><span>Posts <b>${esc(dl)}, ${esc(p.time)}</b></span></div>${pubDet(p)}${det('f:'+p.id,'Script and details',guideBlock(p)+details(p))}</div>`;
  return `<div class="card film"><div class="lbl">${x?ready:`<span class="tag film">FILM</span>Film tonight · for ${esc(DL[p.day])} ${esc(p.time)}${p.optional?' · optional':''}`}</div><div class="big" dir="auto">${esc(titleOf(p))}</div><div class="meta"><span>${esc(kindOf(p))}</span><span>Where: <b>${esc(where)}</b></span><span>Takes: <b>${esc(takes)}</b></span></div>${x?'':guideBlock(p)}${pubDet(p)}${det('f:'+p.id,'How to film, script and details',(x?guideBlock(p):'')+kv('How',esc(how))+details(p))}</div>`}
@@ -743,12 +745,13 @@ function gymCard(w){const nw=wkOf(dayDate(w,7)),L=data.posts.filter(p=>isBio(p)&
 const tmin=t=>{const m=String(t||'').match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/i);return m?(+m[1]%12+(/pm/i.test(m[3])?12:0))*60+(+m[2]||0):null};
 const dayOrder=(ps,td)=>ps.map(p=>({t:tmin(p.time)??1e4,h:postCard(p,td)})).sort((a,b)=>a.t-b.t).map(x=>x.h).join('');
 function chip(p){const x=sched(p),w=(c,t,n)=>`<span class="stw"><span class="st ${c}">${t}</span>${n?`<small>${esc(n)}</small>`:''}</span>`;
- if(p.status==='done')return w('ok','Posted');if(p.status==='missed')return w('','Skipped');
- if(x)return x.k==='bad'?w('miss','Check',x.bad):x.k==='when'?w('sch','Scheduled ✓',x.at):x.k==='now'?w('sch','Posting now'):w('ok','Sent');
+ if(p.status==='missed')return w('','Skipped');if(x&&x.k==='bad')return w('miss','Check',x.bad);if(x&&x.k==='tt')return w('todo','Post on TikTok','in your inbox');
+ if(p.status==='done')return w('ok','Posted');
+ if(x)return x.k==='when'?w('sch','Scheduled ✓',x.at):x.k==='now'?w('sch','Posting now'):w('ok','Sent');
  if(p.slot==='OWN')return w('','Not sent');if(preStart(p))return '';if(isPast(p.week,p.day))return w('miss','Missed');
  return pubFile[p.id]?w('vid','Video added',p.time):w('todo','To prepare',p.time)}
-function weekSum(w){const n={when:0,bad:0,todo:0};D.forEach((_,d)=>postsOf(w,d).forEach(p=>{if(p.status)return;const x=sched(p);if(x)x.k in n&&n[x.k]++;else if(p.slot!=='OWN'&&!p.optional&&!preStart(p)&&!isPast(w,d))n.todo++}));
- const t=[n.when&&n.when+' scheduled ✓',n.todo&&n.todo+' to prepare',n.bad&&n.bad+' to check'].filter(Boolean);return t.length?`<p class="mut" style="margin:12px 0 0;text-align:center">${t.join(' · ')}</p>`:''}
+function weekSum(w){const n={when:0,bad:0,tt:0,todo:0};D.forEach((_,d)=>postsOf(w,d).forEach(p=>{const x=p.status==='missed'?null:sched(p);if(p.status&&!(x&&/^(bad|tt)$/.test(x.k)))return;if(x)x.k in n&&n[x.k]++;else if(p.slot!=='OWN'&&!p.optional&&!preStart(p)&&!isPast(w,d))n.todo++}));
+ const t=[n.when&&n.when+' scheduled ✓',n.todo&&n.todo+' to prepare',n.tt&&n.tt+' to post on TikTok',n.bad&&n.bad+' to check'].filter(Boolean);return t.length?`<p class="mut" style="margin:12px 0 0;text-align:center">${t.join(' · ')}</p>`:''}
 function weekList(w){
  return weekSum(w)+`<div class="wk">${D.map((n,d)=>{const ps=postsOf(w,d);const day=`<span class="day">${n}<small>${esc(fmt(dayDate(w,d)))}</small></span>`;
   if(!ps.length)return `<button type="button" class="d ${isToday(w,d)?'today':''}" data-go="${d}" data-w="${esc(w)}">${day}<span class="t"><small>Nothing to post</small></span><span></span></button>`;
