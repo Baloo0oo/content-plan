@@ -613,7 +613,8 @@ let bufTick=0;setInterval(()=>{if(document.visibilityState!=='visible')return;bu
  if(hot||bufTick%6===0)bufSync()},20000);
 function details(p){
  const r=p.slot==='REDDIT'?(data.reddit||{})[p.week]:null;
- let h=ideaInput(p)+kv('Notes',esc(p.note||''));
+ let h=ideaInput(p)+kv('Notes',esc(p.note||'')),cap=p.cap??resCap(p);
+ if(cap)h+=`<div><p class="k">Caption and hashtags</p>${p.mytopic?`<p class="mut" dir="auto" style="margin:6px 0 0">${esc(p.mytopic)}</p>`:''}<pre dir="rtl" data-cap>${esc(cap)}</pre><div class="row2" style="margin-top:8px"><button class="btn btn2" type="button" data-copycap="${esc(p.id)}">Copy caption</button><button class="btn btn2" type="button" data-ttcap="${esc(p.id)}">Copy for TikTok</button></div></div>`;
  if(p.options)h+=`<div><p class="k">This week's studies (pick one)</p><pre dir="rtl">${esc(p.options)}</pre><button class="btn btn2" type="button" data-tabgo="research" style="margin-top:8px">Open the Research tab</button></div>`;
  if(p.cta)h+=`<div><p class="k">${isBio(p)?'On screen mid-reel, first line of the caption, and said at the end (one call to action)':'End the video with (one call to action)'}</p><pre dir="rtl">${esc(p.cta)}</pre><button class="copy" type="button" data-copycta="${esc(p.id)}">Copy</button></div>`;
  if(r){const u=safeUrl(r.url);h+=kv('Reddit post',`${esc(r.topic)} · ${esc(r.sub)} · ${esc(r.comments)} comments${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">open</a>`:''}`)+kv('Angle',esc(r.angle||''))}
@@ -972,6 +973,7 @@ document.addEventListener('click',async e=>{
  const ri=e.target.closest('button[data-rimp]');if(ri){const r=(data.reddit||{})[ri.dataset.rimp];if(r)saveTopic(d=>{d.topics=d.topics||[];if(!d.topics.some(x=>x.url===r.url))d.topics.unshift({id:'rt'+Date.now().toString(36),status:'New',added:new Date().toISOString().slice(0,10),sub:subOf(r.sub||''),url:r.url||'',topic:r.topic,angle:r.angle||''})},'Reddit topic: '+r.topic.slice(0,60));return}
  const rd=e.target.closest('button[data-rdel]');if(rd){if(confirm('Delete this Reddit topic?'))saveTopic(d=>{d.topics=(d.topics||[]).filter(x=>x.id!==rd.dataset.rdel)},'Reddit topic deleted');return}
  const sb=e.target.closest('button[data-savebg]');if(sb){const [key,n,ext0]=sb.dataset.savebg.split('|');const ext=ext0||'png';const files=[];for(let i=1;i<=+n;i++){const b=blobs['bg:'+key+'/'+i];if(!b){sb.nextElementSibling.textContent='Wait until all the covers have loaded, then tap again.';return}files.push(new File([b],`${key}-bg-${String(i).padStart(2,'0')}.${ext}`,{type:ext==='png'?'image/png':'image/jpeg'}))}shareOrZip(files,key+'-covers',sb.nextElementSibling);return}
+ const ccp=e.target.closest('button[data-copycap]');if(ccp){const p=byId(ccp.dataset.copycap);copyBtn(ccp,p&&(p.cap??resCap(p)));return}
  const tcp=e.target.closest('button[data-ttcap]');if(tcp){const p=byId(tcp.dataset.ttcap),fm=tcp.closest('form[data-pub]');copyBtn(tcp,ttCap(fm?fm.elements.cap.value:p?p.cap??resCap(p):''));return}
  const tdn=e.target.closest('button[data-ttok]');if(tdn){const p=byId(tdn.dataset.ttok);if(p&&p.buf)change(p.id,p.buf.at&&new Date(p.buf.at)>Date.now()?{buf:{...p.buf,ttOk:true}}:{tiktok:true});return}
  const cct=e.target.closest('button[data-copycta]');if(cct){copyBtn(cct,(byId(cct.dataset.copycta)||{}).cta);return}
